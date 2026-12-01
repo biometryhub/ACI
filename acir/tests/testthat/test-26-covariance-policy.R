@@ -6,10 +6,9 @@
 ## index and the time. `regularize = "floor"` is the previous behaviour, and
 ## every floor it takes is recorded in the result's `meta$regularization`.
 ##
-## The three firing cases below are the only ones in this workspace where a
-## floor is taken at all: O1 counted 29 events in 4 371 482 floor-capable
-## invocations across 47 runs, and every one of the 29 was in one of these
-## three deliberately broken probes.
+## In the historical O1 measurement, all 29 covariance adjustments across
+## 4 371 482 eligible invocations in 47 runs occurred in the three deliberate
+## failure cases below. That measurement does not describe every later test.
 
 `%||%` <- function(a, b) if (is.null(a)) b else a
 
@@ -228,10 +227,9 @@ test_that("aci_smoother carries one record across a recomputed filter", {
 
 
 test_that("a non-finite covariance stops under both policies", {
-  ## Flooring projects a negative covariance back into the cone, so it is a
-  ## remedy for leaving the cone and not for diverging out of the arithmetic.
-  ## A non-finite variance therefore aborts whatever the policy says, and the
-  ## condition still names where and when.
+  ## The adjustment raises finite invalid covariance eigenvalues to a positive
+  ## minimum. It cannot recover a non-finite covariance, which stops the run
+  ## under either setting and reports where and when it occurred.
   for (p in c("none", "floor")) for (bad in c(-Inf, Inf, NaN, NA_real_)) {
     rec <- .aci_reg_new(p, c(0, 0.5, 1))
     rec$j <- 2L

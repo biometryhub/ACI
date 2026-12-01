@@ -34,8 +34,9 @@ aci_range(x, direction = c("forward", "backward"), ...)
 
 \item{method}{The objective functional. \code{"exact"} is the definitional
 objective range, the subjective range averaged over every threshold;
-reading the range off the running maximum makes that average a finite
-sum, \verb{dt * sum(suffix max) / M}, with no quadrature error. That is exact
+at each cell, the suffix maximum is the largest divergence at that or any
+later cell. These maxima give the finite sum \verb{dt * sum(suffix max) / M},
+with no quadrature error. That is exact
 for its discrete counting functional on the retained grid; it is not exact
 continuous-time inference. \code{"l1_linf"} is the efficient ratio the ACI
 reference script computes, \code{dt * integral(row) / M}. They are different
@@ -46,18 +47,17 @@ default \code{quadrature = "simpson"} they still differ. On \code{c(1, 0.5, 0)} 
 \code{M = 1} the objective is \code{1.5 * dt}, the summed ratio \code{1.5 * dt} and the
 Simpson ratio \code{1 * dt}.}
 
-\item{epsilon}{Optional numeric vector of finite non-negative
-thresholds at which
-the subjective range is also reported. Its read-out convention is set by
-\code{convention}. This vector reports thresholds and nothing else; the
-MATLAB-compatibility quadrature takes its nodes from \code{epsilon_grid}, a
-separate argument, so that one vector is never asked to do both jobs.}
+\item{epsilon}{Optional numeric vector of finite non-negative thresholds
+at which the subjective range is also reported. Its reporting convention
+is set by \code{convention}. The MATLAB-compatibility quadrature instead takes
+its integration nodes from the separate \code{epsilon_grid} argument.}
 
-\item{min_M}{Either \code{"auto"} or one finite non-negative number; ranges whose
-strength falls below it are masked. It also sets the strength floor the
-\code{status} vocabulary is judged against, and \code{min_M = NULL} turns off the
-masking but not the status, which then falls back to the
-\code{aci.cir_min_strength} option.}
+\item{min_M}{Minimum strength in nats: \code{"auto"} reads the
+\code{aci.cir_min_strength} option (default \code{1e-5}). A finite non-negative
+number sets it directly. Ranges with \code{M} below this threshold are masked.
+This threshold concerns influence strength, not covariance adjustment.
+It also supplies the threshold for \code{status}. \code{min_M = NULL} disables
+masking, while \code{status} still uses the automatic threshold.}
 
 \item{masked_value}{What a masked range reports: \code{"na"} (the default) keeps
 the masking visible as \code{NA}; \code{"zero"} follows andreou2026cir Remarks B.4
@@ -75,7 +75,7 @@ scripts' active lines use. For \code{method = "exact"} the threshold average is
 a finite sum, so there is no time-axis quadrature to choose and
 \code{"simpson"} and \code{"sum"} return the same exact value; \code{"matlab_eps_grid"}
 instead reproduces the reference script's \code{defn_objective_CIR}, a Simpson
-quadrature of the subjective read-out over the threshold grid
+quadrature of the subjective range over the threshold grid
 \code{epsilon_grid}.
 \code{"matlab_eps_grid"} is defined for \code{method = "exact"} only.}
 
@@ -86,34 +86,45 @@ code; \code{"trapezoid"} is the rule \code{aci}, the predecessor of \code{acir},
 version 0.0.20, and reproduces the results it reported. Odd-length grids
 are unaffected.}
 
-\item{anchors}{Optional whole numbers indexing the anchor times to report;
-\code{NULL} (the default) reports every anchor time. Only the requested rows
-are formed and reduced, so a handful of anchors on a long record costs a
-fraction of the whole-record computation. The result is subset to the
-anchors asked for, in the order asked for, and records them in
-\code{meta$anchors}.}
+\item{anchors}{Optional distinct observation-row indices in
+\code{1:length(x$t)}, not time values. \code{NULL} (the default) reports every anchor.
+From an ACI result without a retained table, only the requested rows are
+computed and reduced. From an existing table, only their ranges are
+computed. The table has already been built. Results follow the requested
+order and record the indices in \code{meta$anchors}.}
 
-\item{convention}{The subjective read-out. \code{"count"} (the default) is the
+\item{convention}{The reporting convention for the subjective range.
+\code{"count"} (the default) is the
 ACI reference script's \code{subj_CIR_idx * dt}, the 1-based index of the last
 exceedance times the step. \code{"lag_time"} is andreou2026cir eq. G.7, the lag
 time of that exceedance with the first cell at lag 0, one grid step below.
 Cells with no exceedance report 0 under both. The objective range is not
-affected: \code{"exact"} and \code{"matlab_eps_grid"} both average the counting
-read-out, which is the convention the definition is written in.}
+affected: \code{"exact"} and \code{"matlab_eps_grid"} both average the range under
+the counting convention used in the definition.}
 
 \item{epsilon_grid}{Threshold quadrature nodes for
 \code{quadrature = "matlab_eps_grid"}, strictly increasing. \code{NULL} (the
-default) uses the reference script's 513-point grid, \code{10^seq(-6, 0.5, length.out = 513)}. Supplying it with any other \code{quadrature} is an error,
-so the reporting thresholds in \code{epsilon} and these quadrature nodes
-can never
-be taken from one vector.}
+default) uses the reference script's 513-point grid, \code{10^seq(-6, 0.5, length.out = 513)}. Supplying it with any other \code{quadrature} is an error.
+\code{epsilon} and \code{epsilon_grid} have separate purposes, even if their numeric
+values coincide.}
 }
 \value{
 An object of class \code{cir_result} with \code{direction} \code{"forward"}.
+Its main fields are \code{t} (anchor times), \code{tau} (ranges in model time units),
+\code{M} (the largest divergence in each retained row, in nats) and \code{status}
+(the diagnostic labels described below). \code{tau} summarizes duration.
+\code{M} summarizes strength. With default settings, \code{tau} averages the
+subjective range over thresholds from zero to \code{M}. Interpret a range
+together with its strength, available horizon and covariance adjustment
+record in \code{meta$regularization}.
 }
 \description{
-Summarizes the duration of influence on the discrete time grid, forward from
-each anchor time. A finite adaptive table is labelled
+Summarizes how long the hidden state at each target time influences the
+future observed process under the supplied model. Target times are called
+anchors. Each lag table row keeps that hidden-state time fixed and compares
+the smoother using the complete record with smoothers
+using progressively more future observations. The range is computed on the
+discrete time grid. A finite adaptive table is labelled
 \code{objective_on_truncated_table}; its \code{tail_bound} field is a heuristic tail
 estimate and must not be interpreted as a certified error bound. It is a
 diagnostic under the retained record, not a guarantee about the cells the
@@ -132,19 +143,20 @@ backward label.
 \itemize{
 \item \code{aci_range(lag_table)}: Forward range from a precomputed lag table.
 
-\item \code{aci_range(aci_result)}: Forward range from an ACI result, building the table
-when it was not retained. The covariance policy is not re-resolved here:
-it is read off the result's own \code{meta$regularization}, so re-analysing a
-saved result in a new session cannot silently change it. A retained
-filter that took a floor adds its events to the range's record, and the
-call raises one \code{aci_warn_regularized}. The integration
+\item \code{aci_range(aci_result)}: Forward range from an ACI result. When no table was
+retained, the requested rows are computed without retaining a full table.
+The covariance adjustment setting is read from the result's own
+\code{meta$regularization}, so re-analysing a saved result in a new session
+cannot silently change it. If the retained filter contains covariance
+adjustments, their record is included in the range result and the call
+raises one \code{aci_warn_regularized}. The integration
 settings are read off the retained filter or the result's own
 \code{meta$stepper} and \code{meta$nsub}; see the section above.
 
 }}
 \section{Integration settings and provenance}{
 
-The lag-table recursions are defined for the explicit single-step filter
+The lag table recursions are defined for the explicit single-step filter
 and smoother. An \code{aci_result} computed with \code{stepper = "implicit"} or
 \code{nsub > 1} therefore has its range computed from a recomputed explicit
 single-step filter and smoother, under the result's own prior. Each
@@ -154,13 +166,25 @@ and \code{meta$nsub}. With \code{keep = "table"}, \code{\link[=aci]{aci()}} also
 the table; \code{\link[=aci_range]{aci_range()}} later reports reuse of that explicit single-step
 table without recomputing it. Older table results can supply their settings
 through the retained filter. With the same model, observations, initial
-distribution, covariance policy, lag-table tolerance and range arguments,
-all routes use the explicit single-step construction. Floating-point
-rounding may differ between retained and streamed calculations.
-A result
+distribution, covariance adjustment setting, lag table tolerance and range
+arguments, all routes use the explicit single-step construction. Numerical
+rounding may differ between retained and streamed calculations. A result
 saved by acir 0.2.0 or earlier with \code{keep = "none"} records no settings,
 so it cannot report that provenance and is treated as the explicit
 single-step result it may not be.
+}
+\section{Status}{
+
+The labels are checked in this order. \code{"insufficient"} means fewer than
+three observation times are available, including the anchor. It does not
+itself mask the range. \code{"below_threshold"} means \code{M} is below the strength
+threshold selected by \code{min_M} (the automatic threshold when \code{min_M = NULL}).
+\code{"censored"} means the last
+divergence above that threshold lies in the second half of the available
+row, or a row cut by \code{max_lag} ends above it. This flags possible sensitivity
+to the available horizon. It is not a certified lower bound for a longer
+record. \code{"resolved"} means none of these conditions applies, not that the
+calculation or scientific assumptions have been validated.
 }
 
 \examples{
@@ -178,5 +202,7 @@ causal inference. arXiv:2510.21889v2, 4 August 2026.
 \doi{10.48550/arXiv.2510.21889}
 }
 \seealso{
-\code{\link[=lag_table]{lag_table()}}
+\code{\link[=lag_table]{lag_table()}} for retention settings. The advanced vignette compares
+truncated and complete tables under
+\href{../doc/vignette-2-advanced.html#table-storage-arguments}{Table storage arguments}.
 }

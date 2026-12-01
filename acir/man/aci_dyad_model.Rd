@@ -15,11 +15,14 @@ aci_dyad_model(variant = "p1", observe = "x", params = NULL)
 }
 \value{
 A \code{cgns_model} for the dyad, ready for \code{\link[=simulate]{simulate()}} and the
-assimilation verbs; the observed-x variant carries a sealed realiser
-descriptor so that compilation takes the directed route.
+assimilation functions. \code{meta$vars} names the observed and hidden states,
+and \code{meta$provenance} identifies the reference model.
 }
 \description{
-Nonlinear dyad (andreou2026aci eq. 1-2)
+Two coupled scalar processes, \code{x} and \code{y}. Either can be observed, with the
+other hidden. Parameters
+\code{d_x} and \code{d_y} set damping, \code{f_x} and \code{f_y} constant forcing, \code{s_x} and
+\code{s_y} process-noise amplitudes, and \code{gamma} the coupling.
 }
 \examples{
 aci_dyad_model()

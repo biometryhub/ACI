@@ -36,22 +36,24 @@ aci_smoother(model, obs, ...)
 conditional ACI
 reduction; see \code{\link[=aci_conditional]{aci_conditional()}}.}
 
-\item{init}{Optional list with the initial hidden \code{mean} and \code{cov}. Any
-other entry is an error, except \code{source}, which a stored \code{meta$init}
-carries.}
+\item{init}{Initial Gaussian prior at the first observation time, supplied
+as a list with mean vector \code{mean} and covariance matrix \code{cov}. See
+\code{\link[=aci_filter]{aci_filter()}}. If \code{filter} is supplied, its stored prior is used and any
+explicit \code{init} must agree with it. Other entries are errors, except
+\code{source}, which is carried by a stored \code{meta$init}.}
 
 \item{stepper}{Either \code{"explicit"} or \code{"implicit"}.}
 
 \item{nsub}{Positive whole number of sub-steps taken per observation.}
 
-\item{regularize}{Covariance policy for this call; see \code{\link[=aci_filter]{aci_filter()}}. One
-record covers the whole call, so a filter recomputed here and the backward
-recursion that consumes it share the \code{meta$regularization} on the returned
-smoother, and one \code{aci_warn_regularized} covers both. A supplied \code{filter}
-that took a floor adds its events to that record, which then reads policy
-\code{"floor"}. Flooring changes the
-numerical covariance so that the recursion can continue; it establishes
-nothing about the accuracy of the resulting reconstruction.}
+\item{regularize}{Covariance adjustment setting. See \code{\link[=aci_filter]{aci_filter()}}. The
+returned \code{meta$regularization} records adjustments made while computing
+the filter and smoother. It also includes earlier adjustments recorded
+on a supplied \code{filter}. The combined record then has \code{policy = "floor"},
+even when this call uses \code{regularize = "none"} and permits no new
+adjustments. A call with new or inherited adjustments raises one
+\code{aci_warn_regularized}. These changes to the computed covariance do not
+establish the accuracy of the reconstruction.}
 
 \item{force_validate}{\code{FALSE} (the default) lets a \code{filter} that
 \code{\link[=aci_filter]{aci_filter()}} produced for this same model, observations and conditional
@@ -61,10 +63,14 @@ that has been through \code{saveRDS()}, is validated in full as before. \code{TR
 validates unconditionally. The smoother result is the same either way.}
 }
 \value{
-An assimilation path: \code{da_path_gaussian} for the closed-form engine.
+A \code{da_path_gaussian} object with times \code{t}, a \code{mean} matrix with one
+row per time and one column per hidden variable, and a \code{cov} array with
+one hidden-state covariance matrix per time.
 }
 \description{
-Generic reconstructing the hidden state from the whole observed record. The
+Reconstructs the hidden state at each time using the whole observed record.
+The numerical reconstruction is represented by a Gaussian mean and
+covariance, including information from later observations. The
 closed-form method is used for a \code{cgns_model}; a general \code{stochastic_model}
 is out of scope in this release.
 }

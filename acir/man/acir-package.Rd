@@ -6,7 +6,13 @@
 \alias{acir-package}
 \title{acir: Assimilative Causal Inference for Conditional Gaussian Systems}
 \description{
-Causal inference as a Bayesian inverse problem via data assimilation, restricted to the closed-form engine for conditional Gaussian nonlinear systems (CGNS). Implements the assimilative causal inference (ACI) metric, closed-form CGNS filtering and smoothing, the Theorem 3 lagged-divergence table with its online smoother, conditional ACI masking, the forward causal influence range, and the benchmark models of the reference 'MATLAB' codebase. Based on Andreou, Chen & Bollt (2026) \doi{10.1038/s41467-026-68568-0}, with the causal influence range of Andreou & Chen (2026) \doi{10.48550/arXiv.2510.21889} and the adaptive online smoother of Andreou, Chen & Li (2026) \doi{10.1007/s00332-026-10271-x}.
+Implements assimilative causal inference (ACI) for conditional Gaussian nonlinear systems (CGNS). Reconstructs unobserved variables from a supplied stochastic model and observations, and measures how later observations change the reconstructed distribution. Provides filtering and smoothing based on closed-form CGNS equations, lag tables, online smoothing, conditional ACI and forward causal influence ranges, with benchmark models from the reference 'MATLAB' codebase. Based on Andreou, Chen & Bollt (2026) \doi{10.1038/s41467-026-68568-0}, with the causal influence range of Andreou & Chen (2026) \doi{10.48550/arXiv.2510.21889} and the adaptive online smoother of Andreou, Chen & Li (2026) \doi{10.1007/s00332-026-10271-x}.
+}
+\details{
+Start with \code{vignette("vignette-1-intro")} for a complete workflow.
+\code{vignette("vignette-2-advanced")} explains model assumptions, numerical
+settings and result fields. \code{vignette("vignette-3-matlab")} documents the
+reference comparisons, compatibility choices and their evidence.
 }
 \seealso{
 Useful links:

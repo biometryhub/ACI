@@ -1,5 +1,5 @@
 # The generic route's realisation cache: identical arrays on a hit, a fresh
-# realisation when a captured parameter moves, a bounded store, an off switch,
+# realisation when a captured change is visible at a probe, a bounded store, an off switch,
 # and no entry for the library route.
 
 local_generic_model <- function(env) {

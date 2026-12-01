@@ -51,11 +51,10 @@
 #' (one ulp on Accelerate, measured), and for `k > 1` it differs only by the
 #' summation order inside the products the BLAS took.
 #'
-#' The covariance policy is not applied here. The kernels guard the filtered
-#' variance at every interval; when every one of them is positive and finite
-#' the guard never fires and the two routes agree, and when any is not this
-#' returns `NULL` so that the caller takes the per-interval route, which
-#' records the event and floors the value as the policy says.
+#' Covariances are not adjusted here. If every filtered variance is positive
+#' and finite, this calculation agrees with the kernels' per-interval route.
+#' Otherwise it returns `NULL` so the caller uses that route, which either
+#' stops or adjusts and records the covariance according to `regularize`.
 #'
 #' @param bundle A compiled CGNS bundle with `l = 1`.
 #' @param filt A compatible explicit single-step filter path.
@@ -88,7 +87,7 @@
   ## .thmD1_aux_compiled(), interval by interval, as vectors
   ch <- sqrt(Rf)
   Rfi <- (1 / ch) / ch
-  ## Step ratio at every interval before a filter floor; see
+  ## Step ratio at every interval before a filter covariance adjustment. See
   ## `.aci_step_ratio_warn()` and `.aci_ratio_end()`.
   ratio <- (gyy - rowSums(.scalar_aux_vecmat(gyx, Gi) * gyx)) * Rfi * dt
   ratio[idx >= .aci_ratio_end(rec, filt)] <- NA

@@ -323,7 +323,7 @@ test_that("for a 1x1 matrix chol() succeeds exactly when the value is finite and
     expect_true(accepts(v), info = paste("accepts", format(v)))
   for (v in c(0, -0, -1e-300, -1, -1e300, NA_real_, NaN, Inf, -Inf))
     expect_false(accepts(v), info = paste("rejects", format(v)))
-  ## a random sweep, so the equivalence is not a property of the listed values
+  ## supplement the listed values with a random sample
   set.seed(31L)
   for (v in c(stats::rnorm(200L), stats::rnorm(200L, sd = 1e-8),
               stats::rnorm(50L, sd = 1e8)))

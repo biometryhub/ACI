@@ -334,10 +334,10 @@
 }
 
 
-#' Refuse a realised observation Gram that violates the model contract
+#' Refuse a process-noise covariance that fails the conditioning check
 #' (internal)
 #'
-#' @param index One-based interval start at which the Gram is degenerate.
+#' @param index One-based interval start at which `gxx` fails the check.
 #' @param time Observation time of that interval start.
 #' @param value Reciprocal condition number measured there.
 #' @returns Never returns; raises `aci_error_gram_path`.
@@ -360,13 +360,17 @@
 
 #' Test the realised observation Gram at every interval start (internal)
 #'
+#' `gxx` is the covariance per unit time of the process noise in the observed
+#' dynamics: `Sx1 %*% t(Sx1) + Sx2 %*% t(Sx2)`. It is a Gram matrix of noise
+#' amplitudes, not a covariance of additional sensor error.
+#'
 #' The constructor probes `rcond(gxx) >= .ACI_GRAM_RCOND_MIN` at five points,
 #' in `validate_cgns()`. This is the same function and the same threshold
 #' applied to the realised path, so a model refused at construction and the
 #' same model refused mid-record are refused by one rule. `rcond()` is the
 #' 1-norm reciprocal condition number and is invariant under a uniform
-#' rescaling of the Gram, so the routing does not move when a model's physical
-#' units change.
+#' rescaling of the Gram. This invariance concerns a common scale factor,
+#' not arbitrary separate rescalings of the observed variables.
 #'
 #' The whole realised Gram is tested at every interval start, whatever the
 #' route and whether or not the realisation cache is in use. The constructor's
@@ -441,8 +445,8 @@
   ## constructor probe points, and on the whole slice whatever this route goes
   ## on to invert.  It runs before either solver pair, so a degenerate
   ## observation model cannot reach the guarded pair's jitter ladder, and
-  ## before any covariance recorder exists, so the hidden-state flooring
-  ## policy cannot bypass it.
+  ## before any covariance recorder exists, so permitting adjustments to the
+  ## hidden-state covariance cannot bypass it.
   if (!is.null(tgrid)) .check_gram_path(gxx, N, tgrid)
 
   ## Two solver pairs computing the same thing.  The guarded pair IS the

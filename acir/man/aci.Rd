@@ -31,7 +31,7 @@ engine for a conditional-Gaussian model.}
 \item{conditional}{Optional \code{aci_conditional_spec}; see \code{\link[=aci_conditional]{aci_conditional()}}.}
 
 \item{table}{Optional precomputed \code{lag_table}, whose online diagonal is used
-in place of the headline smoother. The table fixes \code{stepper}, \code{nsub} and
+in place of the default smoother. The table fixes \code{stepper}, \code{nsub} and
 \code{regularize} when \code{\link[=lag_table]{lag_table()}} builds it, so supplying any of them with
 \code{table} is an error; give them to \code{\link[=lag_table]{lag_table()}}.}
 
@@ -40,21 +40,22 @@ are retained on the result. It does not select a smoother.}
 
 \item{decompose}{\code{TRUE} to retain the signal and dispersion parts.}
 
-\item{init}{Optional list with the initial hidden \code{mean} and \code{cov}. Any
-other entry is an error, except \code{source}, which a stored \code{meta$init}
-carries.}
+\item{init}{Optional list with the Gaussian prior's initial hidden \code{mean}
+and \code{cov}, describing the state estimate and its uncertainty before
+assimilation. Any other entry is an error, except \code{source}, which a stored
+\code{meta$init} carries.}
 
 \item{stepper}{Either \code{"explicit"} or \code{"implicit"}.}
 
 \item{nsub}{Positive whole number of sub-steps taken per observation.}
 
-\item{regularize}{Covariance policy for this call; see \code{\link[=aci_filter]{aci_filter()}}. One
-record covers the filter, the smoother and any table this call builds, and
-is returned in \code{meta$regularization}. Flooring changes the numerical
-covariance so that the recursion can continue; it establishes nothing
-about the accuracy of the reconstruction or of the resulting information
-score, and a large finite ACI obtained after a floor is a diagnostic, not
-a result.}
+\item{regularize}{Covariance adjustment setting. See \code{\link[=aci_filter]{aci_filter()}}.
+\code{"none"} stops when a covariance fails the numerical checks. \code{"floor"}
+allows covariance adjustments so that the calculation can continue.
+One record covers the filter, smoother and any table this call builds,
+and is returned in \code{meta$regularization}. An adjustment does not establish
+the accuracy of the reconstruction or information score. Large finite
+values obtained after an adjustment require investigation.}
 
 \item{loglik}{\code{TRUE} (the default) accumulates the predictive
 log-likelihood on the internal filter, where \code{keep = "paths"} exposes it as
@@ -65,7 +66,10 @@ unchanged.}
 \item{...}{Must be empty; unused arguments are an error.}
 }
 \value{
-An object of class \code{aci_result}. Its \code{meta} records \code{stepper} and
+An object of class \code{aci_result} with observation times \code{t} and ACI
+values \code{aci} in nats. With \code{decompose = TRUE}, \code{signal} and \code{dispersion}
+give the contributions from differences in means and covariances.
+Its \code{meta} records \code{stepper} and
 \code{nsub}, the integration settings the filter and smoother ran under
 (\code{"explicit"} and \code{1L} for a result built on a reused table, which is
 what \code{\link[=lag_table]{lag_table()}} admits), beside \code{engine}, \code{smoother_scheme} and
@@ -74,30 +78,33 @@ kept no paths; see its help for what it then reports.
 }
 \description{
 Runs the filter and smoother for a model and observed record and scores each
-time by the relative entropy of the smoother from the filter. A normal
-\code{aci()} call uses the supplied-code backward-ODE headline smoother, including
-its correlated-noise correction, independently of \code{keep}. \code{\link[=lag_table]{lag_table()}} and
-\code{aci(table = ...)} instead use the complete online Theorem 3 smoother;
-their finite-grid diagonal can therefore differ from headline ACI.
+time by the relative entropy of the smoother from the filter. By default,
+\code{aci()} uses \code{\link[=aci_smoother]{aci_smoother()}}, which numerically integrates the backward
+smoothing equations, including the correlated-noise correction, independently
+of \code{keep}. \code{\link[=lag_table]{lag_table()}} and \code{aci(table = ...)} instead use the online
+Theorem 3 smoother with the complete record. Their values at lag zero can
+therefore differ from default ACI at a finite time step.
 }
 \details{
 ACI is measured under the model, prior and observation record supplied to
-it: it scores how much the later observed record sharpens the hidden-state
-reconstruction those inputs imply, and does not test whether they are
-correct. The per-time value is in nats; a record-length total is in nats
-times model time. A positive value alone is not an empirically identified
-causal effect, an intervention effect or a significance statement, and it
-carries the discretisation. On a structurally independent Brownian null
+it. The prior specifies initial uncertainty about the hidden state before
+assimilation. ACI scores how much the later observations change the
+reconstructed mean and covariance. Each value is in nats, the information units
+obtained with natural logarithms. Summing the values and multiplying by the time
+step gives an integrated value in nats times model time. A positive value alone
+is not an empirically identified causal effect, an intervention effect or a
+significance statement. Numerical error can also produce a positive value.
+On a structurally independent Brownian null
 (\code{dx = dW1}, \code{dy = dW2}, uncoupled in both directions) with prior variance
 1, one observed interval of length \code{dt}, the observed path \verb{x(t) = 2t}, the
-explicit stepper at \code{nsub = 1} and \code{regularize = "none"}, the headline
+explicit stepper at \code{nsub = 1} and \code{regularize = "none"}, the default
 backward smoother returns 1.0135e-4 nats at \code{dt = 0.1} and 2.4419e-8 at
 \code{dt = 0.0125}. The same null returns much larger values at a step that is
 coarse against the prior and process variance scales: at prior variance 0.1
 and \code{dt = 0.07} it returns 1.4660115 nats, which \code{nsub = 20} reduces to
 0.0140779. Every one of those runs is positive definite and finite and
-records zero floor events, so positive-definite, finite output with no
-floor event does not certify that the step resolved the problem.
+needs no covariance adjustment, so finite, positive-definite output does not
+certify that the time step resolved the problem.
 
 A larger \code{nsub} does not take that null's value to 0; see the section
 "Sub-steps and steppers" in \code{\link[=aci_filter]{aci_filter()}}.
@@ -111,5 +118,8 @@ a
 
 }
 \seealso{
-\code{\link[=aci_range]{aci_range()}}, \code{\link[=lag_table]{lag_table()}}, \code{\link[=aci_metric]{aci_metric()}}
+\code{\link[=aci_model]{aci_model()}} for model requirements, \code{\link[=aci_metric]{aci_metric()}} for the metric,
+and \code{\link[=aci_range]{aci_range()}} and \code{\link[=lag_table]{lag_table()}} for influence ranges. The
+\href{../doc/vignette-1-intro.html}{introductory vignette} gives a worked example
+from model and observations to reconstruction, ACI and influence range.
 }

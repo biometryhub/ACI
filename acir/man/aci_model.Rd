@@ -25,8 +25,8 @@ the observed drift, a \code{k} by \code{l} matrix.}
 
 \item{fx}{Function of \verb{(t, x)} giving the remaining observed drift.}
 
-\item{Ly}{Function of \verb{(t, x)} giving the hidden self-drift, an \code{l} by \code{l}
-matrix.}
+\item{Ly}{Function of \verb{(t, x)} giving the coefficient multiplying \code{y} in
+its own drift, an \code{l} by \code{l} matrix.}
 
 \item{fy}{Function of \verb{(t, x)} giving the remaining hidden drift.}
 
@@ -55,11 +55,16 @@ An object of class \code{cgns_model}, which also inherits from
 \code{stochastic_model}.
 }
 \description{
-Constructs a conditional-Gaussian nonlinear system, in which the observed
-drift is affine in the hidden state and the hidden drift is linear in it, so
-that the conditional statistics of the hidden component are Gaussian in
-closed form. The noise is described by up to two shared Wiener channels, so
-that correlated observation and signal noise can be represented.
+Constructs a conditional-Gaussian nonlinear system. The hidden state \code{y}
+contains the candidate causes reconstructed from the observed process \code{x}.
+Both drifts, the deterministic rates of change, are affine in \code{y}: they
+have the form \code{L \%*\% y + f}, linear in \code{y} plus a term independent of it.
+The diffusion matrices set the amplitudes and correlations of process noise
+and must not depend on \code{y}. With a Gaussian initial prior, which specifies
+the hidden state's initial mean and uncertainty, the filter and smoother
+distributions are Gaussian conditional on the observed path. Two independent
+Wiener processes (Brownian motion) may each drive both \code{x} and \code{y}, allowing
+correlated process noise between them.
 }
 \details{
 CGNS coefficient functions are mathematical coefficients: for a
@@ -68,6 +73,12 @@ diffusion-channel counts. Random-number generation or result-changing
 mutable state inside a coefficient function is outside the model contract.
 Closed-form execution may realise each coefficient once on the observation
 grid and reuse that realised path.
+
+The observed process-noise covariance per unit time is
+\code{Sx1 \%*\% t(Sx1) + Sx2 \%*\% t(Sx2)}, with the blocks evaluated at \verb{(t, x)}.
+This product is called the observation-noise Gram matrix in diagnostics.
+It describes process noise, not independent sensor error. The package
+checks its relative conditioning before assimilation. See \code{\link[=aci_filter]{aci_filter()}}.
 
 Do not assign into an existing model, as in \code{m$Lx <- ...}. No warning or
 error is given, and an assigned drift coefficient (\code{Lx}, \code{fx}, \code{Ly} or

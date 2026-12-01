@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{A \code{da_path_gaussian} object.}
 
-\item{component}{Integer index of the hidden component to draw.}
+\item{component}{Integer index of the hidden variable to draw.}
 
 \item{truth}{Optional numeric vector of true hidden values to overlay.}
 
@@ -20,5 +20,7 @@
 \code{x}, invisibly; called for the plot it draws.
 }
 \description{
-Plot a Gaussian assimilation path
+Draws the mean and the mean plus or minus two standard deviations for
+one hidden variable. These lines show uncertainty under the supplied model
+and observations. Known hidden values can be overlaid for comparison.
 }

@@ -1,5 +1,5 @@
 # Faithful R port of the P1 golden reference (marandmath/ACI_code,
-# dyad_interaction_model.m; MIT). Implements the MATLAB loops verbatim for
+# dyad_interaction_model.m, MIT). Transcribes the MATLAB loops into R for
 # the uncorrelated-noise scalar-hidden case so package output can be compared
 # against the published reference on identical observation series.
 #
@@ -12,7 +12,7 @@
 #  * "definition" objective CIR: eps-integral of subjective CIRs -- the
 #    layer-cake identity this package's exact estimator computes directly.
 #  * approx objective CIR: Simpson L1/Linf ratio. The package's `l1_linf`
-#    implements the same continuum ratio with positive-lag rectangle cells.
+#    uses composite Simpson quadrature by default for the time integral.
 
 golden_p1_moments <- function(x, dt, prm, mu0, R0 = 0.1) {
   N1 <- length(x)
@@ -47,7 +47,8 @@ golden_p1_moments <- function(x, dt, prm, mu0, R0 = 0.1) {
 }
 
 # Composite Simpson's 1/3 rule, uniform grid, spacing 1 (matches the golden
-# usage simps(y) * dt); trapezoid on a trailing odd interval.
+# usage simps(y) * dt). With an even number of points (at least four), the last
+# three determine the quadratic used to integrate the final interval.
 # Independent transcription of ACI_code-main/simps.m on a unit grid: composite
 # Simpson over the leading odd-length block, then, when the point count is
 # even, MATLAB's `C = vander(x(end-2:end)) \ y(end-2:end)` quadratic fit
@@ -72,7 +73,8 @@ golden_p1_moments <- function(x, dt, prm, mu0, R0 = 0.1) {
 }
 
 # Composite Simpson on a possibly non-uniform grid (parabola per interval
-# pair; trapezoid on a trailing odd interval) -- the golden's simps(x, y).
+# pair). This helper uses a trapezoid for a trailing odd interval. The
+# 513-point threshold grid below does not require that closing rule.
 .simps_xy <- function(x, y) {
   n <- length(x); s <- 0; i <- 1
   while (i + 2 <= n) {
@@ -87,7 +89,7 @@ golden_p1_moments <- function(x, dt, prm, mu0, R0 = 0.1) {
 }
 
 # The golden online fixed-lag smoother (full lag), delta matrix, and the two
-# objective-CIR readouts, ported verbatim. Returns, for j in 1..N1:
+# objective-CIR readouts, transcribed into R. Returns, for j in 1..N1:
 #   RE[j, n] = delta(T' = t_n; t_j) for n >= j,
 #   approx_obj (Simpson L1/Linf ratio) and defn_obj (eps-integral of the
 #   subjective CIRs), both on the full window.

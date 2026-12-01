@@ -7,7 +7,7 @@
 #'
 #' The compiled primitives keep every per-interval quantity as a matrix so that
 #' one code path serves any hidden dimension. For a scalar hidden state the
-#' row builder below wants plain vectors, read once per call rather than once
+#' row builder below uses plain vectors, read once per call instead of once
 #' per cell.
 #'
 #' @param E List of `1 x 1` update matrices, one per interval; entries before
@@ -33,8 +33,8 @@
 #' Each term's cumulative value is the sum of the complete blocks before its
 #' own block, a sum of at most `length(x) / block` block totals, plus the
 #' partial sum inside its block. No value is the difference of two long
-#' running sums, which is what keeps the ordered products below accurate on a
-#' record of tens of thousands of steps.
+#' running sums. This avoids cancellation from subtracting nearly equal
+#' record-length sums when forming the ordered products below.
 #'
 #' @param x Numeric vector.
 #' @param block Positive block length.
@@ -61,7 +61,7 @@
 #'
 #' For a scalar hidden state every fixed-lag posterior at anchor `j` is an
 #' affine function of the per-interval primitives, so a whole row is a
-#' cumulative sum rather than a walk over cells. Ported from aciR 0.2.3
+#' cumulative sum instead of a loop over cells. Ported from aciR 0.2.3
 #' (`.aci_cir_row()` in `R/aci-cir.R` and the cumulative logarithms of
 #' `.aci_online_aux()` in `R/aci-online-smoother.R`), tagged `parents-final`.
 #'
@@ -69,24 +69,20 @@
 #' summed logarithms, never as a product of thousands of factors below one.
 #' Unlike the parent, the logarithms are summed from the anchor outward in
 #' blocks of `block` cells (`.cir_blocked_cumsum()`), so no cell is ever the
-#' difference of two record-length cumulative sums. Differencing them errs by
-#' at least the rounding of that sum, `eps * |sum(log E)|`, on any platform
-#' (6e-13 at 100,000 steps of contracting factors on x86, whose `cumsum`
-#' accumulates in extended precision), and by 1.7e-12 at 20,000 steps and
-#' 2.8e-11 at 100,000 where it accumulates in double (arm64), against a 1e-12
-#' gate; the blocked form stays below 3e-13 on the far cells and 2e-15 on the
-#' cells near the anchor. The mean
+#' difference of two record-length cumulative sums. Subtracting long,
+#' nearly equal sums can lose precision. The blocked calculation avoids that
+#' subtraction. The mean
 #' and variance sums run in the same order as the cell-by-cell recursion they
 #' replace, and the relative entropy of each cell is evaluated in the
 #' operations of `.kl_fast()` for a scalar state (Cholesky factor `sqrt`,
 #' the two forward solves as divisions, the same summation order), so a cell
 #' is bit-identical to the recursion's given the same posterior.
 #'
-#' The adaptive freeze of `.compiled_forward_reduce()` and
-#' `.lagtable_core_compiled()` is reproduced as a cut of the row by index. The
+#' The adaptive stopping in `.compiled_forward_reduce()` and
+#' `.lagtable_core_compiled()` is reproduced by cutting the row at an index. The
 #' cells are formed in chunks that grow fourfold from `chunk`, so a row that
-#' freezes early costs about its own length and a long row costs a handful of
-#' vector passes; the freeze predicate is evaluated on each chunk and the row
+#' stops early costs about its own length and a long row costs a handful of
+#' vector passes. The stopping condition is evaluated on each chunk and the row
 #' stops at the first cell where it has held for `window` consecutive cells,
 #' or at `max_lag`. The tail estimate recorded at the cut is the one the
 #' recursion records.
@@ -104,7 +100,7 @@
 #'   anchor.
 #' @param diag0 The lag-zero divergence, cell `0` of the row.
 #' @param lam Smallest eigenvalue of the guarded reference variance.
-#' @param tol,window,max_lag Adaptive freeze controls, as in the recursions.
+#' @param tol,window,max_lag Adaptive stopping controls, as in the recursions.
 #' @param rec Covariance-policy recorder, its `j` already set to the anchor.
 #' @param block Cells per numerical block of the cumulative logarithms.
 #' @param chunk Cells in the first evaluation chunk; later chunks grow
@@ -187,7 +183,7 @@
     cc <- seq.int(k - j + 1L, k1 - j + 1L)
     row[cc + 1L] <- val
 
-    ## The freeze predicate on this chunk's cells of positive lag two and
+    ## The stopping condition on this chunk's cells at lag two and
     ## beyond (the first chunk starts at lag one, which is never tested),
     ## continuing the count of consecutive holds carried in.
     if (tol > 0 && k1 > j) {
@@ -222,7 +218,7 @@
   }
 
   if (!frozen && is.finite(max_lag) && max_lag <= C) {
-    ## Reached max_lag: the recursion freezes at that cell and records the
+    ## Reached max_lag: the recursion stops at that cell and records the
     ## tail estimate when it tested the cell, and the cell's own value when it
     ## did not (a lag of one is never tested).
     cut <- k_last - j + 1L

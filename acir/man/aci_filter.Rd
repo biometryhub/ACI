@@ -29,46 +29,55 @@ aci_filter(model, obs, ...)
 
 \item{...}{Arguments passed to methods.}
 
-\item{init}{Optional list with the initial hidden \code{mean} and \code{cov}; \code{NULL}
-uses a diffuse prior and warns. Any other entry is an error, except
-\code{source}, which a stored \code{meta$init} carries.}
+\item{init}{Initial Gaussian prior for the hidden state at the first
+observation time: a list with a mean vector \code{mean} and positive-definite
+covariance matrix \code{cov}. These describe the assumed starting values and
+uncertainty. Omitting \code{mean} uses zero. Omitting \code{cov} uses the package's
+default initial covariance and warns. Other entries are errors, except
+\code{source}, which is carried by a stored \code{meta$init}.}
 
 \item{conditional}{Optional \code{aci_conditional_spec} selecting a
 conditional ACI
 reduction; see \code{\link[=aci_conditional]{aci_conditional()}}.}
 
-\item{stepper}{Either \code{"explicit"} or \code{"implicit"}; the implicit Riccati step
-preserves positivity.}
+\item{stepper}{Either \code{"explicit"} or \code{"implicit"}. The implicit covariance
+update is designed to preserve positive definiteness when its solves
+are nonsingular. See "Sub-steps and steppers" above.}
 
 \item{nsub}{Positive whole number of sub-steps taken per observation.}
 
-\item{regularize}{Covariance policy for this call. \code{"none"} (the default,
-and the value of \code{getOption("aci.regularize")} when it is unset) stops
-with a classed \code{aci_error_covariance_not_spd} naming the site, grid index
-and time as soon as a covariance leaves the positive-definite cone.
-\code{"floor"} is the previous behaviour: the covariance is projected back by
-\code{\link[=spd_floor]{spd_floor()}}, every such event is recorded in the result's
-\code{meta$regularization}, and a call in which at least one floor fires raises
-one \code{aci_warn_regularized} naming the first floored site, its grid index
-and its time. Flooring changes the numerical covariance so that the
-recursion can continue; it establishes nothing about the accuracy of the
-reconstruction or of the resulting information score, and a large finite
-ACI obtained after a floor is a diagnostic, not a result. A realised
-observation-noise Gram whose reciprocal condition number falls below
+\item{regularize}{How to handle a computed covariance that is not positive definite
+(that is, has a non-positive eigenvalue). \code{NULL} reads the session option
+\code{aci.regularize}. When unset, the default is \code{"none"}. \code{"none"} stops with
+\code{aci_error_covariance_not_spd}, naming the affected calculation, grid
+index and time. \code{"floor"} uses \code{\link[=spd_floor]{spd_floor()}} to adjust a finite covariance
+by raising eigenvalues below a small positive threshold. Non-finite
+covariances can still cause the calculation to stop. Adjustments are
+recorded in \code{meta$regularization}: \code{policy} records the setting, \code{fired}
+says whether adjustments occurred, \code{n_events} counts them, and \code{sites}
+records where. One \code{aci_warn_regularized} per call identifies the first
+adjustment. This changes the computed uncertainty and does not establish
+accuracy. A large ACI value after an adjustment is not by itself evidence
+of a strong influence.
+The observation-noise Gram \code{gxx} is the covariance per unit time of the
+process noise in the observed dynamics, \verb{Sx1 %*% t(Sx1) + Sx2 %*% t(Sx2)}.
+It is not additional sensor-error covariance. A reciprocal condition
+number below
 1e-12 at an interval start raises \code{aci_error_gram_path}, a subclass of
 \code{aci_error_gram}, naming the grid index, the time and the \code{rcond}; that
-check runs before any covariance policy, so \code{regularize = "floor"} does
-not bypass it. It is a conditioning test, not a noise-floor test:
+check runs before covariance adjustments, so \code{regularize = "floor"} does
+not bypass it. It tests numerical conditioning, not the noise amplitude:
 \code{rcond()} is invariant under a uniform rescaling of the Gram, so for a
 one-dimensional observed state the mathematical reciprocal condition number
 of every positive Gram is 1. Small positive noise can therefore pass;
 condition estimation can also fail at extreme floating-point scales.
 Depending on the coupling and time step, explicit integration may fail,
 while implicit integration can return finite positive covariances without
-a warning or regularization event. Such a return does not establish that
+a warning or covariance adjustment. Such a return does not establish that
 the step resolves the covariance dynamics. Assess sensitivity to time
-resolution when observation noise is small relative to the coupling.
-Regularization events record applied covariance corrections, not all
+resolution when process noise in the observed variables is small relative
+to the coupling. The regularization record counts covariance adjustments,
+not all
 sources of numerical error. A large reduction in uncertainty can also be
 valid for a sufficiently informative observation model; no additional
 noise-scale or variance-drop threshold is imposed.
@@ -77,19 +86,25 @@ A mean or predictive log-likelihood that overflows to
 index and the time.}
 
 \item{loglik}{\code{TRUE} (the default) accumulates the predictive
-log-likelihood into \code{meta$loglik}. \code{FALSE} skips that work; the filter
+log-likelihood into \code{meta$loglik}: the sum of log densities assigned to
+the observed increments by the filter's predictions. \code{FALSE} skips that work. The filter
 moments are unchanged and \code{meta$loglik} is \code{NULL}. The likelihood is not
 used by ACI, so \code{FALSE} is the cheaper choice when only the state estimate
 is wanted.}
 }
 \value{
-An assimilation path: \code{da_path_gaussian} for the closed-form engine.
-Its \code{meta$loglik} holds the predictive log-likelihood of the observed
+A \code{da_path_gaussian} object with observation times \code{t}, a \code{mean}
+matrix with one row per time and one column per hidden variable, and a
+\code{cov} array with one hidden-state covariance matrix per time.
+These are the posterior moments: the mean and covariance after using the
+observations through that time. Its \code{meta$loglik} holds the predictive
+log-likelihood of the observed
 record, or \code{NULL} when the method was called with \code{loglik = FALSE}.
 }
 \description{
-Generic reconstructing the hidden state from the observed record up to each
-time. The closed-form method is used for a \code{cgns_model}; a general
+Reconstructs the hidden state using observations through each time. The
+numerical reconstruction is represented by a Gaussian mean and covariance.
+The closed-form method is used for a \code{cgns_model}. A general
 \code{stochastic_model} is out of scope in this release.
 }
 \section{Methods (by class)}{
@@ -116,8 +131,9 @@ where the exact ACI is 0, the largest ACI falls from 1.4660 at \code{nsub = 1}
 to 0.0141 at \code{nsub = 20} and 0.0121 at \code{nsub = 10000}. Agreement as
 \code{nsub} increases does not establish an exact smoother or ACI value.
 
-\code{stepper} applies to the forward filter only. \code{"implicit"} keeps the filter
-covariance positive definite. The smoother's backward pass is explicit
+\code{stepper} applies to the forward filter only. \code{"implicit"} is designed to
+preserve positive definiteness when its matrix solves are nonsingular.
+The smoother's backward pass is explicit
 under either stepper, and it can still fail with \code{aci_error_covariance_not_spd}.
 }
 

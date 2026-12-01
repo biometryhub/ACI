@@ -27,10 +27,10 @@ aci_online(model, obs, lag, ...)
 
 \item{obs}{An observed trajectory, or anything \code{\link[=as_obs]{as_obs()}} accepts.}
 
-\item{lag}{Number of future steps each estimate may condition on. A
-non-negative whole number, or \code{Inf} for the whole record. No default: the
-lag is the argument the function exists for, and defaulting it invites the
-full-lag result to be mistaken for \code{\link[=aci_smoother]{aci_smoother()}}.}
+\item{lag}{Number of future observation steps used for each estimate: a
+non-negative whole number, or \code{Inf} for the whole record. It must be
+supplied explicitly. \code{lag = Inf} uses the online scheme described above,
+which can differ from \code{\link[=aci_smoother]{aci_smoother()}}.}
 
 \item{...}{Arguments passed to methods.}
 
@@ -42,45 +42,51 @@ Theorem 3 recursions are derived for.}
 conditional ACI
 reduction; see \code{\link[=aci_conditional]{aci_conditional()}}.}
 
-\item{init}{Optional list with the initial hidden \code{mean} and \code{cov}. Any
-other entry is an error, except \code{source}, which a stored \code{meta$init}
-carries.}
+\item{init}{Initial Gaussian prior at the first observation time, supplied
+as a list with mean vector \code{mean} and covariance matrix \code{cov}. See
+\code{\link[=aci_filter]{aci_filter()}}. If \code{filter} is supplied, its stored prior is used and any
+explicit \code{init} must agree with it. Other entries are errors, except
+\code{source}, which is carried by a stored \code{meta$init}.}
 
-\item{regularize}{Covariance policy for this call; see \code{\link[=aci_filter]{aci_filter()}}. One
-record covers the whole call, and is returned in \code{meta$regularization}; a
-call in which a floor fires also raises one \code{aci_warn_regularized}. A
-supplied \code{filter} that took a floor adds its events to that record, which
-then reads policy \code{"floor"}, and the call warns.
-Flooring changes the numerical covariance so that the recursion can
-continue; it establishes nothing about the accuracy of the resulting
-reconstruction.
-At a finite lag the policy also applies to each anchor's fixed-lag
-covariance, the sum of the updates within its window, which can fail to
-be positive definite when every update passes.}
+\item{regularize}{Covariance adjustment setting. See \code{\link[=aci_filter]{aci_filter()}}. The
+returned \code{meta$regularization} includes adjustments made in this call
+and earlier ones recorded on a supplied \code{filter}. Inherited adjustments
+set the combined record's \code{policy} to \code{"floor"}, even if this call uses
+\code{regularize = "none"} and permits no new adjustments. A call with new or
+inherited adjustments raises one \code{aci_warn_regularized}. An adjustment
+does not establish the accuracy of the reconstruction.
+The setting also applies to the accumulated covariance for each
+requested lag window. That covariance can fail the positive-definiteness
+check even when the individual updates passed.}
 
 \item{force_validate}{\code{FALSE} (the default) lets a \code{filter} that
 \code{\link[=aci_filter]{aci_filter()}} produced for this same run, unaltered since, skip per-step
 re-validation, as in \code{\link[=aci_smoother]{aci_smoother()}}.}
 }
 \value{
-An assimilation path of kind \code{"online"}, carrying \code{meta$lag},
-\code{meta$scheme} and the per-anchor vector \code{meta$lag_effective}.
+A \code{da_path_gaussian} object of kind \code{"online"}, with times \code{t},
+a \code{mean} matrix (time by hidden variable) and a \code{cov} array (hidden
+variable by hidden variable by time). It carries the requested
+\code{meta$lag}, \code{meta$scheme}, and \code{meta$lag_effective}, the number of future
+observation steps actually used at each time.
 \code{meta$saturated} is a single logical flag that is \code{TRUE} when every
-anchor's window reaches the end of the record. The path's kind keeps it
-out of the places a complete smoother is required:
+anchor's window reaches the end of the record. An anchor is the time of
+the hidden state being reconstructed. The path's kind distinguishes it
+from a complete smoother:
 \code{lag_table(smoother = )} rejects it with \code{aci_error_dims}.
 }
 \description{
-Generic reconstructing the hidden state at each time from the observed
-record up to a fixed number of steps ahead of it. The closed-form method is
+Reconstructs the hidden state at each time using observations up to a fixed
+number of observation steps later. The closed-form method is
 used for a \code{cgns_model}; a general \code{stochastic_model} is out of scope in
 this release.
 }
 \details{
 \code{lag} is the number of future observations each estimate may condition on:
 the estimate at index \code{j} uses the observed record through index \code{j + lag},
-and saturates at the end of the record. \code{lag = 0} returns the filter
-moments unchanged. \code{lag = Inf} composes the Theorem 3 updates over the whole
+or through the end of the record if that comes first. \code{lag = 0} returns
+the filter means and covariances unchanged. \code{lag = Inf} composes the
+Theorem 3 updates over the whole
 record.
 
 It always uses the explicit filter with \code{nsub = 1}. The section "Sub-steps
@@ -106,23 +112,24 @@ generally the exact posterior for an Euler-sampled record: for
 increment 0.2 it returns mean 0.2 and variance 0.9, where exact conditioning
 on that Euler-sampled increment gives 0.1818 and 0.9091. The gap falls with
 the step. \code{\link[=aci_smoother]{aci_smoother()}}
-integrates the \strong{continuous} backward smoothing equations with an Euler
-step of the same size. These are two discretizations of the same
-continuous-time object and they agree only to first order in the step, so at
-full lag \code{aci_online()} does \strong{not} reproduce \code{\link[=aci_smoother]{aci_smoother()}}. The gap
-grows
-with the length of the record; it is not a constant offset. On the packaged
+integrates the \strong{continuous} backward smoothing equations with explicit
+Euler steps. These are different discretizations of the same
+continuous-time conditional distribution. At a finite observation step,
+\code{aci_online(lag = Inf)} need not reproduce \code{\link[=aci_smoother]{aci_smoother()}}. Their
+difference depends on the record. It is not a fixed offset. On the packaged
 ENSO partition (\code{l = 3}, \code{dt = 0.005}) the smoothed means differ by up to
-1.89e-02 against a mean scale of 0.388 over 401 steps, and by up to 9.58e-02
-against a scale of 2.22 over 4001 steps. The resulting ACI values differ by
-up to 0.104 against a scale of 1.093 at 401 steps and 0.482 against 2.347 at
-4001. \code{\link[=lag_table]{lag_table()}} and the causal influence range estimators use the
+1.89e-02 against a mean scale of 0.388 over 401 observation times, and by up
+to 9.58e-02 against a scale of 2.22 over 4001 observation times. The resulting
+ACI values differ by up to 0.104 against a scale of 1.093 at 401 observation
+times and 0.482 against 2.347 at 4001. These comparisons do not establish a
+general relation between the difference and record length.
+\code{\link[=lag_table]{lag_table()}} and the causal influence range estimators use the
 discrete scheme throughout, which is why \code{lt_diag()} and \code{aci()$aci} can
 differ by that same amount. \code{meta$scheme} records which scheme produced a
 path: \code{"theorem3_discrete"} here and on the lag table's reference smoother,
 \code{"backward_ode_euler"} on \code{\link[=aci_smoother]{aci_smoother()}}.
 
-The one exact boundary is the other end: at \code{lag = 0} the returned moments
+At \code{lag = 0} the returned moments
 are the filter moments, unchanged value for value.
 }
 
@@ -130,8 +137,9 @@ are the filter moments, unchanged value for value.
 
 One diagnostic compares one step of hidden noise with the filter variance
 at the start of each interval: the largest eigenvalue of \verb{Q Rf^-1 dt},
-with \code{Rf} the filter covariance and \code{Q} the hidden noise covariance given
-the observed increment. The update factor also depends on the hidden drift,
+with \code{Rf} the filter covariance and \code{Q} the hidden process-noise covariance
+per unit time after accounting for the observed increment. The update
+factor also depends on the hidden drift,
 so this ratio is not a general stability or accuracy criterion. A ratio
 above 1 warns of a step that can make the smoothed covariance exceed the
 filter covariance. A ratio at or below 1 does not rule that out.
@@ -139,16 +147,16 @@ filter covariance. A ratio at or below 1 does not rule that out.
 \code{\link[=lag_table]{lag_table()}}, and \code{\link[=aci]{aci()}} and \code{\link[=aci_range]{aci_range()}} when they build a table, raise
 one \code{aci_warn_leading_order} per call when a ratio is above 1. The
 condition carries \code{ratio}, \code{index} and \code{time} for the interval it reports.
-The returned values are those the scheme gives. A smaller \code{dt} lowers the
-ratio, and at the first interval a wider prior does too; the message names
-the prior only when it reports the first interval. Under
-\code{regularize = "floor"} the intervals from the first floored filter
-covariance on are left out: a floored value, and every filter covariance
-propagated from it, says nothing about the model, and
-\code{aci_warn_regularized} reports the floor. This holds for a filter formed
-in the call and for a supplied \code{filter} that took a floor. A table already
-built forms no update when it is passed to \code{\link[=aci]{aci()}} or \code{\link[=aci_range]{aci_range()}}, and
-raises nothing more.
+The returned values are those the scheme gives. With \code{Q} and \code{Rf} fixed,
+a smaller \code{dt} lowers the ratio. At the first interval, increasing the
+prior covariance can also lower it. The message mentions the prior only
+for that interval. If a filter covariance was adjusted under
+\code{regularize = "floor"}, that interval and all later intervals are excluded
+from this diagnostic: their covariances depend on the numerical adjustment.
+The separate \code{aci_warn_regularized} warning reports that adjustment. This
+applies to a filter computed in the call or supplied from an earlier call.
+Passing an existing table to \code{\link[=aci]{aci()}} or \code{\link[=aci_range]{aci_range()}} forms no new update
+and does not repeat this ratio warning.
 }
 
 \examples{

@@ -4,13 +4,12 @@
 
 # A model supplied as coefficient closures is realised on the observed grid by
 # .realise_cgns_grid_once(), one closure call per grid point per coefficient.
-# The library models avoid that through a sealed batch realiser; the generic
-# route paid it on every verb, so filter, smoother, online smoother and range
-# on one model and one record realised the same arrays four times. This file
-# keeps the last few realisations and hands one back when the same model meets
-# the same grid again.
+# Library models can evaluate whole arrays through a constructor-supplied
+# function. For other models, the cache lets the filter, smoother, online
+# smoother and range reuse coefficients already evaluated for the same model,
+# observation times and observed values.
 #
-# The key is the model object and the grid. identical() on the model compares
+# The key is the model object, observation times and values. identical() compares
 # the closures' formals and bodies and requires the same enclosing
 # environments, so two models built from the same expressions in different
 # calls do not collide. What identical() cannot see is a value the closures
@@ -19,12 +18,11 @@
 # points, the first, the middle and the last, and comparing bit for bit with
 # the stored arrays there. Storing an entry evaluates no closure, so the
 # generic route keeps its contract of one evaluation per grid point. A
-# captured value that changed everywhere fails the probe; a change that is
-# visible only away from all three points is not detected, and the option
-# below switches the cache off for a model of that kind. Model coefficients
-# are fixed deterministic functions for the model's lifetime, so within the
-# supported workflow there is nothing for the probe to miss: rebuild the model
-# after changing a parameter rather than assigning into an existing one.
+# captured value that changes the coefficients at a probe point invalidates
+# the entry. A change visible only away from those points is not detected.
+# Model coefficients must remain fixed deterministic functions: rebuild the
+# model after changing a parameter instead of modifying its environment.
+# Disabling the cache does not remove that requirement.
 
 .realise_cache <- new.env(parent = emptyenv())
 .realise_cache$entries <- list()
@@ -87,9 +85,9 @@
 #' Realise a closure model on a grid, reusing a stored realisation (internal)
 #'
 #' Returns the arrays `.realise_cgns_grid_once()` would return for this model
-#' and grid. When the same model has met the same grid before and its
-#' coefficients still evaluate to the stored values at the probe points, the
-#' stored arrays are returned without re-evaluating the closures. Otherwise
+#' and observations. When the model, times and observed values match a stored
+#' entry and its coefficients still match at the probe points, the
+#' stored arrays are returned without re-evaluating the entire grid. Otherwise
 #' the grid is realised afresh and the result stored, displacing the least
 #' recently used entry once `.realise_cache_size` are held. The option
 #' `aci.realiser_cache` set to `FALSE` bypasses the cache entirely.
@@ -97,11 +95,9 @@
 #' The probe is the first, middle and last grid point, compared bit for bit.
 #' It detects a captured parameter whose change shows at any of those three
 #' points; a change visible only away from all three is not detected. That
-#' limit is outside the model contract rather than inside it, because
-#' coefficients are fixed deterministic functions for the model's lifetime:
-#' rebuild the model with [aci_model()] after changing a parameter, or set
-#' `aci.realiser_cache = FALSE` for a model whose coefficients read state that
-#' moves.
+#' probe does not validate arbitrary changes to a function's environment.
+#' Coefficients must remain fixed deterministic functions for the model's
+#' lifetime: rebuild the model with [aci_model()] after changing a parameter.
 #'
 #' @param model A `cgns_model`.
 #' @param obs An `obs_traj` with the model's observed dimension.

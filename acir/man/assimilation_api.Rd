@@ -14,11 +14,13 @@ helpers access a table without depending on its storage representation.
 \code{method = "reduce"} asks for. The historical \code{lt_tail_bound()} name is
 retained for compatibility, but its value is a
 heuristic tail estimate, not a certified mathematical error bound. A lag
-table uses the complete online smoother of andreou2026cir Theorem 3
-(Appendix G.1) as its reference. That
-reference costs O(N) time-point work; table construction then costs work
+table uses the online smoother with the complete observation record,
+from andreou2026cir Theorem 3 (Appendix G.1), as its reference. For a fixed
+state dimension and N observation times, that reference costs O(N) work.
+Table construction then costs work
 proportional to the retained lag cells, with O(N^2) cells for a full table
-in the worst case. \code{aci_online()} costs O(N) whatever the lag.
+in the worst case. \code{aci_online()} costs O(N) at each lag, although actual
+timings can differ between lags.
 }
 \section{Scheme}{
 
@@ -28,14 +30,14 @@ use, and \code{meta$scheme} on a path says which one produced it.
 equations integrated with an Euler step. \code{"theorem3_discrete"} is
 \code{\link[=aci_online]{aci_online()}} and the lag table's reference smoother: the published
 leading-order Theorem 3 updates composed on the sampling grid, under the
-explicit single-step discretization. Neither scheme returns the exact
-posterior of an Euler-sampled record at a finite step; both approximate the
-same continuous-time conditional distribution. They agree only to first
-order in the step, so \code{\link[=aci_online]{aci_online()}} at \code{lag = Inf} does not reproduce
-\code{\link[=aci_smoother]{aci_smoother()}}, and the gap grows with the length of the record rather than
-settling to a constant. See the Scheme section of \code{\link[=aci_online]{aci_online()}} for the
-measured size on the packaged ENSO partition. \code{aci()} reports the scheme its
-own result was built under in \code{meta$smoother_scheme}.
+explicit single-step discretization. Neither scheme is defined by exact
+conditioning of the discrete model produced by an Euler step.
+Both approximate the continuous-time distribution, and they need not agree
+at a finite step size. In the recorded ENSO comparison, maximum ACI gaps
+were 0.104, 0.103, 0.156 and 0.483 for 401, 1001, 2001 and 4001 observation
+times. Those cases do not establish a general relation to record length.
+See the Scheme section of \code{\link[=aci_online]{aci_online()}} for the comparison settings.
+\code{aci()} records its smoother's scheme in \code{meta$smoother_scheme}.
 }
 
 \references{

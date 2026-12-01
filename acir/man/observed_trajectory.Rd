@@ -13,8 +13,8 @@ uniformly spaced.}
 \item{x}{Numeric matrix of observations with one row per time and at least
 one column, or a vector coerced to a single column.}
 
-\item{noise_free}{Logical; must be \code{TRUE}, since noisy observations are not
-supported in this version.}
+\item{noise_free}{Logical declaration that the observations are treated as
+free of measurement error. Must be \code{TRUE}.}
 
 \item{names}{Optional character vector of unique, non-empty column names,
 one per observed channel.}
@@ -25,19 +25,18 @@ observation matrix \code{x}, the step \code{dt}, the observed dimension \code{k}
 flag \code{noise_free}.
 }
 \description{
-This release assimilates a complete record of the observed state on a
-uniform grid, taken as noise-free. Every observed channel must be present at
-every time, the times must be strictly increasing and uniformly spaced, and
-the values must be finite; independent sensor error is refused rather than
-absorbed. \code{observed_trajectory()} constructs the observation object consumed
-throughout the package and enforces those requirements.
+Constructs the observation record used by the package. Every observed
+variable must have a finite value at every time, and the times must be
+strictly increasing and uniformly spaced. The record is treated as free
+of measurement error. The function rejects \code{noise_free = FALSE}, but
+cannot detect undeclared measurement error in the supplied values.
 }
 \details{
-The noise-free restriction follows the method's current published scope:
-andreou2026cir Section 2.1 leaves noise-contaminated observations to future
-work, and its Discussion lists them as an open direction, so this is a
-limitation of the framework as published, not a modelling assumption added
-by the package.
+Observation error is outside this interface's scope. Section 2.1 and the
+Discussion of andreou2026cir also leave it to future work. The model's
+process noise describes randomness in the dynamics and does not replace
+a model for measurement error. Interpolation onto a uniform grid neither
+removes that error nor creates additional independent observations.
 }
 \examples{
 observed_trajectory(t = seq(0, 1, by = 0.1),

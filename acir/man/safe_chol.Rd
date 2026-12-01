@@ -2,7 +2,7 @@
 % Please edit documentation in R/aci-utils.R
 \name{safe_chol}
 \alias{safe_chol}
-\title{Cholesky with escalating jitter ladder}
+\title{Cholesky factor with optional diagonal adjustment}
 \usage{
 safe_chol(R, where = "covariance")
 }
@@ -12,14 +12,15 @@ safe_chol(R, where = "covariance")
 \item{where}{Context label used in numerical error messages.}
 }
 \value{
-Upper-triangular Cholesky factor of \code{R}, possibly of \code{R} plus a
-diagonal ridge.
+Upper-triangular Cholesky factor of the symmetrised matrix,
+possibly with a positive value added to its diagonal.
 }
 \description{
-Returns the Cholesky factor of a square numeric matrix, adding an escalating
-ridge to the diagonal when the unmodified matrix is not numerically positive
-definite. The ladder runs from \code{1e-12} to \code{1e-6} relative to the mean
-diagonal entry.
+Symmetrises a square numeric matrix and attempts a Cholesky factorisation.
+If it fails, adds progressively larger positive values to the diagonal,
+from \code{1e-12} to \code{1e-6} times the mean diagonal entry. The multiplier uses
+a scale of 1 if the mean diagonal entry is non-positive or not finite.
+Raises an error if none of these adjustments permits the factorisation.
 }
 \examples{
 safe_chol(matrix(c(2, 0.5, 0.5, 1), 2, 2))

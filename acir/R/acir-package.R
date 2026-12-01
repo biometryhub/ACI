@@ -21,9 +21,10 @@
 ##   * The Theorem 3 lag table is derived for the EXPLICIT single-step
 ##     filter/smoother discretization, and the leading-order updates it
 ##     composes approximate the continuous-time conditional law rather than
-##     exactly conditioning the Euler-sampled record; paths carry
-##     meta$stepper / meta$nsub and lag_table() recomputes (with
-##     aci_warn_stepper) on mismatch.
+##     exactly conditioning the discrete model from an Euler step. Paths
+##     carry meta$stepper / meta$nsub. lag_table() rejects non-default
+##     stepper/nsub arguments. It recomputes an incompatible supplied filter
+##     with aci_warn_stepper.
 ##   * All errors/warnings are classed ("aci_error_*", "aci_warn_*").
 ##   * Golden alignment vs the published reference code lives in
 ##     tests/testthat/test-10-golden.R + helper-golden-p1.R.
@@ -35,6 +36,10 @@
 ##
 ################################################################################
 
+#' @details Start with `vignette("vignette-1-intro")` for a complete workflow.
+#'   `vignette("vignette-2-advanced")` explains model assumptions, numerical
+#'   settings and result fields. `vignette("vignette-3-matlab")` documents the
+#'   reference comparisons, compatibility choices and their evidence.
 #' @keywords internal
 "_PACKAGE"
 

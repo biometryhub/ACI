@@ -32,3 +32,8 @@ tb <- lag_table(m, ob, mode = "forward")
 head(lt_tail_bound(tb))
 
 }
+\seealso{
+\code{\link[=lag_table]{lag_table()}} for retention settings and \code{\link[=aci_range]{aci_range()}} for influence ranges.
+The advanced vignette compares truncated and complete tables under
+\href{../doc/vignette-2-advanced.html#table-storage-arguments}{Table storage arguments}.
+}

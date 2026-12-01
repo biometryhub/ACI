@@ -15,9 +15,9 @@
 #   values come from tools/fixtures/make-tc-fixtures.R, a statement-by-
 #   statement R rendering of the script's filter (:1198-1257), smoother
 #   (:1263-1324) and ACI (:1394-1397) sections, written without reference to
-#   this package's kernels.  That is one step stronger than package-to-package
-#   agreement and one step weaker than an authors-source fixture.  No MATLAB
-#   was executed anywhere: nothing here grades the MATLAB realisation;
+#   this package's kernels. This provides a separate equation transcription,
+#   without executing the authors' MATLAB implementation. Nothing here tests
+#   the MATLAB realisation.
 # * the driving paths are R simulations of the ACI_code ENSO system, not
 #   MATLAB realisations, and aci_enso_model()'s own metadata records
 #   matlab_simulator_parity = FALSE.  A path is an input to a filter, not an
@@ -33,8 +33,8 @@
 #   identity below precisely because it is a negative result: the I row of Lx
 #   is zero and the noise cross-Gram is zero, so the I precision multiplies
 #   zero in the filter gain, and both the mask and the MATLAB first-slice
-#   convention move nothing at all.  h_W remains the only live conditional
-#   test in this package.
+#   convention move nothing at all. The h_W reference case supplies a
+#   conditional comparison in which the mask changes the result.
 #
 # Keep those distinctions in test descriptions and failure messages.
 
@@ -526,7 +526,7 @@ test_that("[negative result] the TE-target mask moves nothing on the TC partitio
   # incapable of moving any quantity.  If any of these stops being an identity,
   # the construction has changed and the fixtures above no longer grade what
   # they claim to.  This partition is therefore NOT a discriminating test of
-  # the conditioning API; h_W remains the only live one.
+  # the conditioning API. The h_W reference comparison does distinguish it.
   path <- .tc_signal()
   m <- .tc_model(path)
   ob <- observed_trajectory(path$t, cbind(TE = path$TE, I = path$I))

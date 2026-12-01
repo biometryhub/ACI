@@ -10,7 +10,8 @@ aci_linear_model(lambda_x, lambda_y, fx, fy, sigma_x, sigma_y, k = 1, l = 1)
 \item{lambda_x}{Coupling of the hidden state into the observed drift; a
 finite scalar or a \code{k} by \code{l} matrix.}
 
-\item{lambda_y}{Hidden self-drift; a finite scalar or an \code{l} by \code{l} matrix.}
+\item{lambda_y}{Coefficient multiplying the hidden state in its own drift,
+a finite scalar or an \code{l} by \code{l} matrix.}
 
 \item{fx}{Function of \verb{(t, x)} giving the remaining observed drift, or a
 finite constant of length 1 or \code{k}.}
@@ -30,9 +31,11 @@ finite constant of length 1 or \code{l}.}
 An object of class \code{cgns_model}.
 }
 \description{
-Convenience constructor for a conditional-Gaussian system whose coupling and
-self-drift are constant, supplied either as scalars or as full coefficient
-matrices.
+Convenience constructor with constant matrices multiplying the hidden state
+in the observed and hidden drifts. They can be supplied as scalars where
+their matrix shape is unambiguous. The remaining drift terms, \code{fx} and \code{fy},
+may still depend on time and the observed state. See \code{\link[=aci_model]{aci_model()}} for the
+conditional-Gaussian model and its noise assumptions.
 }
 \examples{
 aci_linear_model(

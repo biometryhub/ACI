@@ -20,8 +20,9 @@ prov_roundtrip <- function(x) {
   readRDS(f)
 }
 
-## Each case floors in its filter. `policy` is what a consuming call needs to
-## run at all: the ENSO smoothers refuse the floored filter under "none".
+## Each case requires a filter covariance adjustment. `policy` sets regularize
+## for the next function: the ENSO smoothers need further adjustments and
+## therefore stop under "none" even when given the adjusted filter.
 prov_cases <- function() {
   dyad <- aci_dyad_model()
   generic <- aci_model(

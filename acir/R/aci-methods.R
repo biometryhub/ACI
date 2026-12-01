@@ -46,8 +46,12 @@ plot.aci_result <- function(x, decompose = TRUE, ...) {
 
 #' Plot a Gaussian assimilation path
 #'
+#' Draws the mean and the mean plus or minus two standard deviations for
+#' one hidden variable. These lines show uncertainty under the supplied model
+#' and observations. Known hidden values can be overlaid for comparison.
+#'
 #' @param x A `da_path_gaussian` object.
-#' @param component Integer index of the hidden component to draw.
+#' @param component Integer index of the hidden variable to draw.
 #' @param truth Optional numeric vector of true hidden values to overlay.
 #' @param ... Further arguments to [plot()], which draws the mean. A `type`,
 #'   `xlab`, `ylab`, `ylim` or `main` given here replaces the default.
@@ -75,7 +79,8 @@ plot.da_path_gaussian <- function(x, component = 1, truth = NULL, ...) {
 #'
 #' @param x A `cir_result` object.
 #' @param ... Further arguments to [plot()]. A `type`, `xlab`, `ylab` or
-#'   `main` given here replaces the default. A range with a single anchor is
+#'   `main` given here replaces the default. An anchor is a target time at
+#'   which the range is evaluated. A range with a single anchor is
 #'   drawn as a title only, so only its `main`, `sub`, `xlab` and `ylab` are
 #'   used, by [title()]. A range with more than one anchor whose values are
 #'   all `NA`, as when every anchor is masked, needs a `ylim` that is not

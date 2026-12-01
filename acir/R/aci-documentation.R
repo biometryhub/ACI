@@ -10,8 +10,10 @@
 #'
 #' Constructors and coercion helpers for uniformly sampled observations,
 #' general stochastic models, and conditional-Gaussian nonlinear systems.
-#' `aci_model_from_affine()` verifies that the supplied drifts are affine in
-#' the hidden state before constructing a CGNS representation.
+#' `aci_model_from_affine()` checks the supplied drifts at a finite set of
+#' inputs before constructing a CGNS representation. Detected violations of
+#' affinity are refused, but the probes do not prove the requirement everywhere.
+#' The drifts must be linear in the hidden state plus terms independent of it.
 #'
 #' @name model_contracts
 #' @seealso [aci_filter()], [stats::simulate()]
@@ -29,11 +31,13 @@ NULL
 #' `method = "reduce"` asks for. The historical `lt_tail_bound()` name is
 #' retained for compatibility, but its value is a
 #' heuristic tail estimate, not a certified mathematical error bound. A lag
-#' table uses the complete online smoother of andreou2026cir Theorem 3
-#' (Appendix G.1) as its reference. That
-#' reference costs O(N) time-point work; table construction then costs work
+#' table uses the online smoother with the complete observation record,
+#' from andreou2026cir Theorem 3 (Appendix G.1), as its reference. For a fixed
+#' state dimension and N observation times, that reference costs O(N) work.
+#' Table construction then costs work
 #' proportional to the retained lag cells, with O(N^2) cells for a full table
-#' in the worst case. `aci_online()` costs O(N) whatever the lag.
+#' in the worst case. `aci_online()` costs O(N) at each lag, although actual
+#' timings can differ between lags.
 #'
 #' @section Scheme:
 #' Two discretizations of the same continuous-time smoothing problem are in
@@ -42,14 +46,14 @@ NULL
 #' equations integrated with an Euler step. `"theorem3_discrete"` is
 #' [aci_online()] and the lag table's reference smoother: the published
 #' leading-order Theorem 3 updates composed on the sampling grid, under the
-#' explicit single-step discretization. Neither scheme returns the exact
-#' posterior of an Euler-sampled record at a finite step; both approximate the
-#' same continuous-time conditional distribution. They agree only to first
-#' order in the step, so [aci_online()] at `lag = Inf` does not reproduce
-#' [aci_smoother()], and the gap grows with the length of the record rather than
-#' settling to a constant. See the Scheme section of [aci_online()] for the
-#' measured size on the packaged ENSO partition. `aci()` reports the scheme its
-#' own result was built under in `meta$smoother_scheme`.
+#' explicit single-step discretization. Neither scheme is defined by exact
+#' conditioning of the discrete model produced by an Euler step.
+#' Both approximate the continuous-time distribution, and they need not agree
+#' at a finite step size. In the recorded ENSO comparison, maximum ACI gaps
+#' were 0.104, 0.103, 0.156 and 0.483 for 401, 1001, 2001 and 4001 observation
+#' times. Those cases do not establish a general relation to record length.
+#' See the Scheme section of [aci_online()] for the comparison settings.
+#' `aci()` records its smoother's scheme in `meta$smoother_scheme`.
 #'
 #' @references
 #' Andreou, M. and Chen, N. (2026). Bridging prediction and attribution:
@@ -68,22 +72,23 @@ NULL
 
 #' Assimilative causal metrics and influence ranges
 #'
-#' Every quantity on this page is conditional on the supplied model, prior and
-#' observed record. The model supplies the likelihood and is not estimated
-#' from the record, so a positive value is influence under the dynamics that
-#' were supplied: it is not an empirically identified causal effect, an
-#' intervention effect or a significance statement. Gaussian relative entropy
-#' is oriented as smoother relative to filter, and its per-time value is a
-#' pointwise information gain in nats; summed over the record with the step it
-#' is a time-integrated value in nats times model time. The value carries the
-#' prior and the integration step as well as the model; [aci()] gives the
-#' structurally independent null's return at two steps and at a step coarse
-#' against the prior, each with the prior variance, horizon, scheme and
-#' regularization status it was measured under. A normal `aci()` call
-#' uses the supplied-code backward-ODE headline smoother, including its
-#' correlated-noise correction, independently of `keep`. `lag_table()` and
-#' `aci(table = ...)` instead use the complete online Theorem 3 smoother;
-#' their finite-grid diagonal can therefore differ from headline ACI.
+#' ACI compares two reconstructions of the same hidden state: the filter uses
+#' observations through that time, and the smoother also uses the later record.
+#' The comparison is conditional on the supplied model and prior. The prior
+#' specifies initial uncertainty before assimilation, and the model supplies
+#' the likelihood without being estimated from the record. Relative entropy
+#' is oriented as smoother relative to filter. At each time its value is in
+#' nats, the information units obtained using natural logarithms. Summing the
+#' values and multiplying by the time step gives an integrated value in nats
+#' times model time. This is influence under the supplied assumptions, not an
+#' empirically identified causal effect, intervention effect or significance
+#' statement. Numerical error can also produce a positive computed value.
+#' [aci()] documents examples with independent observed and hidden processes,
+#' including positive results without any covariance correction.
+#' By default, `aci()` uses [aci_smoother()], which numerically integrates the
+#' backward smoothing equations, independently of `keep`. `lag_table()` and
+#' `aci(table = ...)` use the online Theorem 3 smoother with the complete
+#' record. Their values at lag zero can therefore differ from default ACI.
 #' `aci_range()` summarizes the duration of influence on the discrete time
 #' grid. A finite adaptive table is labelled `objective_on_truncated_table`;
 #' its `tail_bound` field is a heuristic tail estimate and must not be

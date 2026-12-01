@@ -23,7 +23,10 @@
 }
 
 
-#' Read one realised observation-Gram inverse (internal)
+#' Read one matrix of observation weights (internal)
+#'
+#' These are inverses of the observed noise covariance per unit time, with
+#' zero weights outside the target block at steps where masking is applied.
 #'
 #' @param bundle A validated `compiled_cgns` object.
 #' @param j One-based interval index.
@@ -91,9 +94,8 @@
 
 #' Compiled matrix conditional-Gaussian filter (internal)
 #'
-#' This is the matrix/implicit counterpart of the specialised explicit scalar
-#' kernel. It preserves the established matrix equations while consuming
-#' coefficient arrays and Gram inverses that have already been realised.
+#' Handles matrix states and implicit stepping using coefficient arrays and
+#' observation weights that have already been evaluated on the supplied record.
 #'
 #' @param bundle A compiled CGNS bundle.
 #' @param init Optional Gaussian prior.
@@ -117,7 +119,7 @@
       bundle, conditional = bundle$conditional, scalar = FALSE
     )
   ## The range test precedes the integrality test, and the integrality test is
-  ## `%% 1` rather than `as.integer()`: coercing above the integer range
+  ## `%% 1` instead of `as.integer()`: coercing above the integer range
   ## returns NA with a base warning, which is the coercion this check exists
   ## to protect.  `%%` also leaves nsub = TRUE accepted, which trunc() and
   ## floor() would not.
@@ -221,7 +223,7 @@
     } else {
       tLy <- t.default(Lyj)
       ## Only the diagonal of the Riccati stiffness matrix is scored, and it is
-      ## a matrix already, so index it rather than routing through diag() and
+      ## a matrix already, so index it instead of routing through diag() and
       ## as.matrix().
       stab <- max(stab, max(abs((tLx %*% Gi %*% Lxj %*% R)[d_diag])) * h)
     }
@@ -266,7 +268,7 @@
     CV[, , j + 1L] <- R
   }
 
-  ## One whole-path test after the recursion rather than one per component per
+  ## One whole-path test after the recursion instead of one per component per
   ## step; the row sum is only used to locate the first offending grid index,
   ## the test itself is componentwise.
   if (!all(is.finite(MU))) {
@@ -275,8 +277,8 @@
                         MU[bad, ][!is.finite(MU[bad, ])][1L])
   }
   if (do_ll && !is.finite(ll)) {
-    ## Defence in depth, as on the scalar route: with finite means and a
-    ## positive finite innovation covariance every term is finite.
+    ## Finite inputs can still overflow during likelihood arithmetic.
+    ## Report the last scored interval if no earlier non-finite mean is found.
     bad <- which(!is.finite(rowSums(MU[seq_len(N), , drop = FALSE])))[1L]
     if (is.na(bad)) bad <- N
     .aci_stop_nonfinite("predictive log-likelihood", bad, bundle$t[bad], ll)
@@ -378,11 +380,11 @@
   ## Hot-loop bindings, as in the filter. `gxx` is not part of the backward
   ## recursion and is not read. The filter covariance is factorised inline:
   ## `chol_solve()` re-validates a covariance this kernel has already accepted,
-  ## and its jitter ladder is only reachable when the plain factorisation fails,
+  ## and its diagonal adjustment is attempted only when plain factorisation fails,
   ## which is where the full `chol_solve()` call is kept - now under the
-  ## covariance policy, so the ladder is entered only when the caller asked for
+  ## covariance setting, so adjustment is attempted only when the caller asked for
   ## `regularize = "floor"`.  The inverse itself
-  ## is taken with `chol2inv()` rather than two triangular solves against an
+  ## is taken with `chol2inv()` instead of two triangular solves against an
   ## identity: the same inverse to the last bit or two, exactly symmetric where
   ## the triangular route is not, and the recursion is budgeted for it.  It is
   ## bit-identical whenever `l == 1`, where the two routes are one division.

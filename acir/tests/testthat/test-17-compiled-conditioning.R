@@ -465,8 +465,8 @@ test_that("the precision path equals a per-slice solve on both branches", {
 test_that("a diagonal Gram inverts to the same values (bits on the reference platform) on either route", {
   ## This is the structural reason the chol2inv route costs the ACI_code scope
   ## nothing: every observation Gram reachable there is diagonal, and on a
-  ## diagonal Gram the Cholesky factor is exact, so chol2inv() and two
-  ## triangular solves against an identity are the same divisions.
+   ## diagonal Gram both methods use the same diagonal Cholesky factor.
+   ## The following comparisons assess agreement of the resulting divisions.
   ##
   ## The comparison is made on the serialized bytes as well as with
   ## `identical()`, because `identical()` and a max-absolute-difference both
