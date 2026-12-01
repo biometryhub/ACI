@@ -1,5 +1,18 @@
 # Changelog
 
+## acir (development version)
+
+### Documentation
+
+- The vignettes show and interpret the first reconstruction before
+  detailed theory, link dependent examples to their setup, place
+  extended diagnostics after the main workflows, and separate common
+  from range-only comparison settings. Truncation explanations identify
+  which results are shown, and supporting source evidence is linked.
+  Repetitive instructions about reading the guides are removed.
+  Definitions, qualifications and existing examples are retained.
+  Package behaviour is unchanged.
+
 ## acir 0.2.2
 
 ### Bug fixes

@@ -1,23 +1,120 @@
 # Reproducing the reference MATLAB codebase
 
-*Assimilative causal inference (ACI) in R*
-([`vignette("vignette-1-intro")`](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md))
-runs the engine and *The closed-form ACI engine*
+Use this guide when comparing acir results with the reference MATLAB
+implementation `ACI_code` or choosing settings to match it. It explains
+which models and numerical results have been compared, where acir
+differs, and what the evidence establishes.
+
+For a first analysis, start with *Assimilative causal inference (ACI) in
+R*
+([`vignette("vignette-1-intro")`](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md)).
+[The closed-form ACI
+engine](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md)
 ([`vignette("vignette-2-advanced")`](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md))
-documents its arguments. This one is about the codebase underneath both:
-the reference MATLAB implementation `ACI_code`, which models and which
-numbers this package reproduces from it, where it deliberately departs,
-and how far each correspondence has actually been checked.
+explains the package’s arguments.
 
-Two claims are kept apart throughout. **Coefficient and inference
-agreement** says that given the same driving path, the package’s
-realised model coefficients, filter, smoother and metric match the
-script’s. **Pathwise simulator agreement** says that
+These R examples use simulated records and require
+[`library(acir)`](https://github.com/biometryhub/ACI). They do not
+execute the MATLAB scripts or need a MATLAB installation.
+
+The [common comparison settings](#comparison-settings) apply to
+reconstructions and ACI curves. CIR comparisons also require the [range
+settings](#range-settings).
+
+| Comparison task | Section |
+|----|----|
+| Check what a built-in model reproduces | [Model provenance](#model-provenance) |
+| Reconstruct hidden central Pacific temperature | [The TC approximation](#tc-approximation) and [the omitted contribution](#tc-compatibility) |
+| Match a conditional script’s first update | [First-update convention](#first-update) |
+| Choose the observations used with hidden tau | [Two observation sets](#tau-observations) |
+| Compare a causal influence range | [Range settings](#range-settings) |
+| Assess a correspondence claim | [Evidence](#evidence) |
+
+Two kinds of agreement must be distinguished. **Coefficient and
+inference agreement** compares the coefficients evaluated along the same
+observed record, followed by the filter, smoother and ACI results. The
+comparison uses matching parameters, initial distributions for the
+hidden variables, observation sets and numerical settings. Agreement is
+limited to the cases, quantities and tolerances documented in the
+evidence records. **Pathwise simulator agreement** would mean that
 [`simulate()`](https://rdrr.io/r/stats/simulate.html) generates the same
-trajectories the script does. Only the first is claimed here, and only
-where a constructor says so.
+trajectories as the MATLAB script. That is not claimed here.
 
-## 1. What is claimed, model by model
+## 1. Match the comparison settings
+
+### Common requirements
+
+For any comparison, match the observed record and channels, model
+parameters, initial distribution and numerical settings. For
+reconstructed states and ACI, check the smoother scheme and any
+covariance adjustments. An ACI result records these in
+`meta$smoother_scheme` and `meta$regularization`:
+
+- `meta$smoother_scheme` distinguishes numerical integration of the
+  continuous backward equation from a discrete recursion based on
+  Theorem 3. Both are finite-step approximations. Agreement with a
+  reference recursion does not establish accuracy for the continuous
+  model. *The closed-form ACI engine*, section 5, reports their
+  differences on the saved comparison record.
+- A `meta$regularization$policy` value of `"floor"` means covariance
+  adjustments were allowed by the selected `regularize` setting, or were
+  inherited from a filter or lag table used in the calculation. The full
+  `meta$regularization` list reports whether any covariance was
+  adjusted, how many times and where. *The closed-form ACI engine*,
+  section 6, explains the adjustment.
+
+### Settings for causal influence ranges
+
+When comparing CIR, also match the range calculation and its reporting
+conventions. These settings are additional to the [common
+requirements](#comparison-settings):
+
+- `method` distinguishes the objective range, which averages ranges
+  calculated at different thresholds, from the reference script’s ratio
+  of the row’s time integral to its peak. `bound` also records whether
+  rows were truncated. The two calculations are not interchangeable: the
+  predecessor R package used “objective” to name the ratio.
+- `meta$quadrature` covers the `"matlab_eps_grid"` compatibility mode
+  and the `"simpson"` / `"sum"` split between the ACI and FBCIR
+  reference scripts.
+- `meta$convention` distinguishes the reference script’s count from the
+  paper’s lag time. The count adds one observation step to the last lag
+  exceeding the threshold. Both conventions return zero when nothing
+  exceeds it.
+
+The CIR arguments are documented in *The closed-form ACI engine*,
+section 3, with examples of how the choices change the reported ranges.
+
+### Recorded settings
+
+This dyad example prints the common and CIR settings. The later model
+examples do not use the objects created here.
+
+``` r
+
+m    <- aci_dyad_model()
+sim  <- simulate(m, seed = 7, t_end = 4, dt = 0.01, burn_in = 1)
+ob   <- as_obs(sim)
+init <- list(mean = 0, cov = matrix(1, 1, 1))
+a    <- aci(m, ob, init = init)
+fc   <- aci_range(a, anchors = seq(1L, length(ob$t), by = 20L))
+#> Warning in .forward_cir_compiled(bundle, filter = x$paths$filter, init =
+#> x$handles$init, : 1 forward CIR values masked (M < 1e-05); interpret CIRs
+#> jointly with the ACI metric (Andreou & Chen 2026, Remark B.4).
+
+c(smoother_scheme = a$meta$smoother_scheme,
+  regularization  = a$meta$regularization$policy,
+  cir_method      = fc$method,
+  cir_bound       = fc$bound,
+  cir_quadrature  = fc$meta$quadrature,
+  cir_convention  = fc$meta$convention)
+#>        smoother_scheme         regularization             cir_method 
+#>   "backward_ode_euler"                 "none"                "exact" 
+#>              cir_bound         cir_quadrature         cir_convention 
+#> "layer_cake_objective"              "simpson"                "count"
+```
+
+## 2. What is claimed, model by model
 
 Three constructors carry the reference codebase’s models. Each records
 its provenance and how far the correspondence has been checked:
@@ -40,20 +137,22 @@ aci_predprey_model(hidden = "prey")$meta$matlab_simulator_parity
 #> [1] TRUE
 ```
 
-`matlab_simulator_parity = FALSE` on the ENSO family is a deliberate,
-recorded limitation rather than an omission:
-[`simulate()`](https://rdrr.io/r/stats/simulate.html) is Euler-Maruyama
-throughout, while the MATLAB ENSO scripts mix Euler updates for the
-interannual variables with Milstein-style updates for I and \tau.
+The ENSO family records `matlab_simulator_parity = FALSE` because
+[`simulate()`](https://rdrr.io/r/stats/simulate.html) uses
+Euler-Maruyama throughout, while the MATLAB ENSO scripts use Euler
+updates for the interannual variables and Milstein-style updates for I
+and \tau.
 
 ### The predator-prey partitions
 
 The stochastic Lotka-Volterra example of the supplementary material is
-supplied as two constructors rather than one, because the MATLAB file
-contains sequential direction-specific blocks: one run treats the prey
-as hidden, a later one treats the predator as hidden, and they are
-separate causal questions on the same system. The package keeps them
-separate, and the metric answers each on its own model:
+supplied as two partitions through
+[`aci_predprey_model()`](https://biometryhub.github.io/ACI/reference/aci_predprey_model.md),
+because the MATLAB file contains sequential direction-specific blocks:
+one run treats the prey as hidden, a later one treats the predator as
+hidden, and they are separate causal questions on the same system. The
+package keeps them separate, and the metric answers each on its own
+model:
 
 ``` r
 
@@ -79,24 +178,27 @@ c(peak_prey_hidden = max(a_prey$aci), peak_predator_hidden = max(a_pred$aci))
 #>            0.9290962            2.3191319
 ```
 
-The two numbers are not comparable to each other. They are peaks of two
-different metrics, on two different hidden states, along two different
-paths. Reading one against the other would be reading a direction off an
-accident of scaling. Compare each against its own decoupled behaviour
-instead.
+These peaks describe different hidden states on separately simulated
+records. They do not rank the two directions on a shared predator-prey
+record. For that comparison, both partitions would need the same
+underlying record and specified initial distributions and numerical
+settings. Each partition can also be compared with its own decoupled
+behaviour.
 
-Note what the metadata carries here:
 [`aci_predprey_model()`](https://biometryhub.github.io/ACI/reference/aci_predprey_model.md)
-records `source_status = "paper + MATLAB checked"` (its coefficients are
-graded against the authors’ source in the oracle suite), and
+records `source_status = "paper + MATLAB checked"`: its coefficients are
+compared with the authors’ source in the package tests.
 `matlab_simulator_parity = TRUE` records that
 [`simulate()`](https://rdrr.io/r/stats/simulate.html) and
-`noisy_predator_prey_model.m` use the same Euler-Maruyama scheme. The
-`simulation_convention` field states the limit of that claim: scheme
-agreement only, since the RNG streams differ, and no pathwise parity is
-claimed.
+`noisy_predator_prey_model.m` both use Euler-Maruyama. The
+`simulation_convention` field limits this claim to the numerical scheme.
+Their random-number streams differ, so identical simulated trajectories
+are not claimed.
 
-## 2. The one partition that is an approximation, and says so
+## 3. Reconstructing TC with an approximation
+
+The [TC setup](#tc-setup) supplies the model and inputs used in the
+[omitted-contribution comparison](#tc-compatibility).
 
 [`aci_enso_model()`](https://biometryhub.github.io/ACI/reference/aci_enso_model.md)
 covers the five hidden partitions of the reference codebase. Four of
@@ -105,8 +207,12 @@ the damping c_1(t, T_C)\\T_C is cubic in T_C, so the system is not
 conditionally Gaussian with T_C withheld, and the reference script
 restores conditional linearity by freezing c_1 at the climatology T_C =
 0. The constructor requires that substitution to be named, and the model
-it returns assimilates only (T_E, I), with u, h_W and \tau supplied as
-prescribed forcings looked up by index on their own grid:
+it returns takes (T_E, I) as its observed channels. The supplied u, h_W
+and \tau series enter its equations as known inputs, called prescribed
+forcings. Their values are read at the matching indices of the supplied
+time grid.
+
+### Set up the TC comparison
 
 ``` r
 
@@ -126,9 +232,8 @@ c(observed = paste(mtc$meta$vars$observed, collapse = ", "),
 #>           "TE, I"      "u, hW, tau" "zeroth_order_c1"
 ```
 
-The refusal is shown through a small helper that catches the classed
-condition and prints its class and message, so the reader sees what the
-package says rather than a halted chunk:
+A small helper catches the error shown below and prints its condition
+class and message, so the example can continue:
 
 ``` r
 
@@ -142,9 +247,10 @@ refused <- function(expr) {
 }
 ```
 
-What the filter and smoother return are the moments of that
-*approximating* model, not of the six-state system, so the model refuses
-to generate a path of its own and names the constructor that can:
+The filter and smoother numerically approximate the means and
+covariances of the model with c_1 frozen at T_C = 0, instead of those of
+the original six-state system. This constructor refuses simulation and
+names a constructor for the full system:
 
 ``` r
 
@@ -152,12 +258,24 @@ refused(simulate(mtc, seed = 1, t_end = 1, dt = 5e-3))
 #> aci_error_model_contract: 'ENSO6[aci_code] (TC hidden, zeroth-order c1)' is an inference-only model: its coefficients approximate a larger system that it cannot itself generate. L_y is the time-only series r_C - c1(t, 0), a zeroth-order Taylor expansion of the cubic damping about the climatology TC = 0 (ENSO_model_cond_ACI_T_C_unobs.m:1052, :1150). The filter and smoother moments are those of this approximating model, not of the six-state system, whose simulator keeps the full nonlinear c1(t, TC) (:1105-1106, :1124). Simulate the full system with aci_enso_model(hidden = c("u", "hW", "tau"), variant = "aci_code") and build this model from that path.
 ```
 
-## 3. `matlab_defect_compat`, and the defect it names
+## 4. Choose whether to reproduce the omitted contribution
 
-`matlab_defect_compat = TRUE` reproduces one further departure: the
-script’s assimilation forcing omits a thermocline term its own simulator
-drift carries. The omission moves the means and leaves both covariance
-sequences untouched, because the term enters only the mean equations:
+This comparison uses `sj`, `path` and `mtc` from the [TC
+setup](#tc-setup).
+
+By default, the model with T_C hidden includes \gamma_C h_W in its
+drift, the deterministic rate of change. Here h_W is the anomaly in
+western Pacific thermocline depth, and \gamma_C sets its contribution to
+the central Pacific sea surface temperature anomaly T_C. The thermocline
+is the layer where water temperature changes rapidly with depth.
+
+The reference script includes this contribution when simulating T_C, but
+omits it from the forcing used by its filter and smoother. Setting
+`matlab_defect_compat = TRUE` asks
+[`aci_enso_model()`](https://biometryhub.github.io/ACI/reference/aci_enso_model.md)
+to omit the same contribution. This changes the reconstructed means and
+ACI, while leaving the covariance sequences unchanged because the term
+enters only the mean equations:
 
 ``` r
 
@@ -167,8 +285,8 @@ init_c <- list(mean = sj$obs$x[1, "TC"], cov = matrix(0.1, 1, 1))
 mtd    <- aci_enso_model(hidden = "TC", approximation = "zeroth_order_c1",
                          prescribed = path, matlab_defect_compat = TRUE)
 
-f_inc  <- aci_filter(mtc, obc, init = init_c)   # term included
-f_omit <- aci_filter(mtd, obc, init = init_c)   # script verbatim
+f_inc  <- aci_filter(mtc, obc, init = init_c)   # TC drift includes gamma * hW
+f_omit <- aci_filter(mtd, obc, init = init_c)   # TC drift omits gamma * hW
 a_inc  <- aci(mtc, obc, init = init_c)
 a_omit <- aci(mtd, obc, init = init_c)
 
@@ -181,20 +299,25 @@ c(filter_mean_gap  = max(abs(f_inc$mean - f_omit$mean)),
 #>       0.01268602       0.20901185       1.23047787
 ```
 
-The default is the corrected term, not the script. That is a deliberate
-choice and it is the one place in the package where the default is *not*
-the reference behaviour: the term is available, its omission is
-inconsistent with the same script’s own simulator, and the sibling
-scripts carry it. Anyone grading against published `T_C` output should
-set `matlab_defect_compat = TRUE` and say so.
+Keep the default to include \gamma_C h_W (`gamma * hW` in the R model).
+Select `matlab_defect_compat = TRUE` when reproducing the script’s
+omission, and report that choice. The switch does not reproduce every
+script convention: the package evaluates seasonal coefficients at each
+state time, whereas the MATLAB stored arrays evaluate them one step
+ahead after the first element. `meta$coefficient_phase` and
+`meta$coefficient_phase_note` record that distinction.
 
-## 4. The first-slice convention in the conditional scripts
+## 5. The first update in the conditional scripts
 
-The reference conditional scripts fill the first slice of the
-observation-precision array with the **full** Gram inverse and mask only
-the later slices. That is a convention, not a kernel failure, and
-`first_step` names both sides of it. `"uniform"` masks every slice and
-is the default, and `"matlab"` reproduces the asymmetry:
+The observation precision matrix is the inverse of G\_{xx}, the
+covariance per unit time of the noise driving the observed variables.
+The reference conditional scripts include all observed variables in the
+first stored precision matrix. Later matrices are masked to give weight
+only to the selected observations.
+
+The `first_step` argument controls this difference. The default,
+`"uniform"`, applies the mask at every time. `"matlab"` leaves the first
+matrix unmasked, matching the reference scripts:
 
 ``` r
 
@@ -224,26 +347,28 @@ c(step2_filter_mean_gap = abs(f_u$mean[2] - f_m$mean[2]),
 #>          -0.277286818          -0.142954074
 ```
 
-One slice out of 801 moves the run by that much, and the difference
-decays through the record rather than vanishing: it is still above
-round-off at the last step. `"matlab"` applies to `method = "mask"`
-only, which is where a masked precision path exists, and it is exactly
-inert wherever the mask itself is.
+On this record of 801 observation times, changing the first precision
+matrix affects later filter updates. The output shows the difference
+between the filter means at the final observation, along with changes in
+ACI. `first_step = "matlab"` applies only to `method = "mask"`. It has
+no effect when the mask itself does not affect the calculation.
 
-## 5. The \tau partition: two estimands, not two implementations
+## 6. Choose the observed effects for the \tau partition
 
-The \tau-hidden reference script prescribes u and h_W as known series
-and runs a three-channel observed process, stating that this “will yield
-the same results” as the five-channel form. On our path it does not.
-Both prescribed channels have non-zero L_x rows, so they carry genuine
-\tau information, and prescribing them reproduces their effect on the
-drift but not their innovations.
+The reference script with \tau hidden assimilates (T_C, T_E, I) and
+supplies u and h_W as known series in the equations. It states that this
+“will yield the same results” as assimilating all five observed
+variables. On the record below, the results differ. The observed changes
+in u and h_W carry information about \tau. Supplying those series only
+as forcing retains their effects on the drift but excludes their
+assimilation updates.
 
-That is why the estimand is a constructor argument here rather than a
-caller’s option. `observations = "reduced"` is the script’s estimand and
-the default for this partition, carried as a specification the
-assimilation runs whenever the caller supplies none, and `"full"` is the
-five-channel construction:
+The constructor’s `observations` argument selects between these two
+estimands, which use different sets of observed effects.
+`observations = "reduced"` selects the reference script’s set and is the
+default when \tau is hidden. The assimilation functions apply it
+automatically and refuse an additional `conditional` argument.
+`observations = "full"` assimilates all five observed variables:
 
 ``` r
 
@@ -280,110 +405,67 @@ c(peak_full        = max(a_full$aci),
 Observations are supplied on all five channels either way. What changes
 is which of them are assimilated and which are read as known forcing.
 
-The independent measurement on the shared comparison record, kept in the
-development record (section 7), found the same shape at larger
-amplitude: time-resolved ACI differing by up to 0.776, which is 3.1
-times its own mean level, with Pearson correlation 0.905, while the
-*time-averaged* ACI agreed to within 0.5%. The shortcut roughly
-preserves the average level while materially distorting the
-time-resolved curve, and the time-resolved curve is what the method
-reports.
+The saved measurement on the shared comparison record, kept in the
+[development record linked below](#evidence), found time-resolved ACI
+differing by up to 0.776, with Pearson correlation 0.905. The
+*time-averaged* ACI differed by about 0.5%. On that record, similar
+averages therefore accompanied substantial differences in the
+time-resolved curves. The two observation sets need not give similar
+averages on other records.
 
 The two forms are therefore **different estimands**, and any fidelity
 claim has to say which observation set it reproduces.
 `meta$observations` records which one a model carries, and the
 development record has the measurements behind the choice of default.
 
-## 6. Reading the conventions off a result
+## 7. What the evidence establishes
 
-Reproducing a published number means matching every convention that
-number was computed under, and the package’s position is that those
-conventions belong on the result object rather than in a reader’s
-memory. The fields to check, and where each is explained:
-
-``` r
-
-m    <- aci_dyad_model()
-sim  <- simulate(m, seed = 7, t_end = 4, dt = 0.01, burn_in = 1)
-ob   <- as_obs(sim)
-init <- list(mean = 0, cov = matrix(1, 1, 1))
-a    <- aci(m, ob, init = init)
-fc   <- aci_range(a, anchors = seq(1L, length(ob$t), by = 20L))
-#> Warning in .forward_cir_compiled(bundle, filter = x$paths$filter, init =
-#> x$handles$init, : 1 forward CIR values masked (M < 1e-05); interpret CIRs
-#> jointly with the ACI metric (Andreou & Chen 2026, Remark B.4).
-
-c(smoother_scheme = a$meta$smoother_scheme,
-  regularization  = a$meta$regularization$policy,
-  cir_method      = fc$method,
-  cir_bound       = fc$bound,
-  cir_quadrature  = fc$meta$quadrature,
-  cir_convention  = fc$meta$convention)
-#>        smoother_scheme         regularization             cir_method 
-#>   "backward_ode_euler"                 "none"                "exact" 
-#>              cir_bound         cir_quadrature         cir_convention 
-#> "layer_cake_objective"              "simpson"                "count"
-```
-
-- `smoother_scheme` distinguishes the continuous backward equation from
-  the discrete Theorem 3 posterior. They differ at first order in \Delta
-  t and the difference is not small. *The closed-form ACI engine*,
-  section 5, measures it.
-- `regularization` is `"none"` on a strict run and `"floor"` where the
-  caller opted into projecting covariances back into the
-  positive-definite cone. On a `"floor"` run the same list records how
-  many times it fired and where.
-- `method` and `bound` distinguish the definitional objective from the
-  reference script’s efficient ratio, and say whether the table behind
-  the number was truncated. The two functionals are not interchangeable,
-  and the word “objective” names the ratio in the predecessor R
-  implementation.
-- `quadrature` covers the `"matlab_eps_grid"` compatibility mode and the
-  `"simpson"` / `"sum"` split between the ACI and FBCIR reference
-  scripts.
-- `convention` distinguishes the reference script’s index-count read-out
-  of the subjective range from the paper’s lag time, which differ by
-  exactly one grid step.
-
-The arguments behind the CIR-side fields are documented in *The
-closed-form ACI engine*, section 3, with the size of each change
-measured there. What this section adds is only the instruction to read
-them off the object before comparing anything against a figure.
-
-## 7. What the evidence is, and what it is not
-
-Fidelity claims in this package are graded by the kind of evidence
-behind them, and the kinds are not interchangeable.
+Fidelity claims in this package depend on the kind of evidence behind
+them, and the kinds are not interchangeable.
 
 - A **MATLAB harness adapted from the authors’ scripts** supplies the
-  dyad and predator-prey reference outputs. These fixture files were
-  generated locally by executing the harnesses, rather than shipped by
-  the authors. Their provenance and the quantities they grade are
-  recorded in the fixture manifests and `inst/evidence/register.csv`.
+  dyad and predator-prey reference outputs. These harnesses are programs
+  run locally to generate saved reference files, called fixtures. The
+  authors did not ship those files. Their provenance and the quantities
+  compared are recorded in the fixture manifests and the source
+  repository’s [evidence
+  register](https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/acir/inst/evidence/register.csv).
 - A **source-derived reference** uses inputs and calculations drawn from
   the reference scripts. Six registered comparisons use saved outputs
   from the predecessor package `aci` 0.0.30. Those establish agreement
   with that implementation, without an independent MATLAB execution.
 - An **independent transcription** re-implements published equations or
-  a script’s numerics separately from the package, in R or MATLAB, and
-  compares the two. The T_C partition’s fixtures are of this kind: their
-  oracle is the script `make-tc-fixtures.R` under the repository’s
-  `tools/fixtures/`, and no MATLAB was executed to make them. These
-  fixtures compare two transcriptions, without an execution of the
+  a script’s calculations separately from the package, in R or MATLAB,
+  and compares the results. The T_C fixtures are of this kind. Their
+  reference values were generated by
+  [`make-tc-fixtures.R`](https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/acir/tools/fixtures/make-tc-fixtures.R)
+  in the source repository. No MATLAB was executed to make them, so this
+  comparison is between two transcriptions, without executing the
   authors’ MATLAB script.
 - **Analytic identities** are checks that must hold by construction,
-  such as the two covariance sequences of section 3 being bit-identical
-  because the omitted term enters only the mean equations. These are
-  asserted as identities rather than as tolerances.
+  such as the two covariance sequences in section 4 being exactly
+  identical because the omitted term enters only the mean equations.
+  They are checked for exact equality instead of agreement within a
+  tolerance.
 - **Package-to-package agreement** between two R implementations sharing
-  a fixture set is shared evidence, not a second oracle. It is useful
-  for locating a disagreement and it establishes nothing about MATLAB
-  fidelity on its own.
+  a fixture set is shared evidence, not an independent reference. It
+  helps locate a disagreement but does not by itself establish MATLAB
+  fidelity.
 - **Behavioural tests** fix the package’s own contracts, such as which
   inputs are refused. They say nothing about the reference at all.
 
-The measurements cited above by name are in the repository’s development
-record, `dev/acir-process-rationale.md`, which records each adopted
-change with the measurement and the accuracy gate behind it. Numbers
-computed in this vignette are computed on its own short records and are
-not those measurements.
+The measurements cited above by name are in the source repository’s
+[development
+record](https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/dev/acir-process-rationale.md),
+which records each adopted change with the measurement and the checks
+used to assess it. Numbers computed in this vignette are computed on its
+own short records and are not those measurements.
+
+## Reporting a comparison
+
+State which record and reference you compared, the quantity and
+tolerance, and the settings that differed from the defaults. For a
+discrepancy, check the observation set, initial distribution, smoother
+and relevant compatibility settings, including range settings for CIR.
+Similar peaks or averages alone do not establish agreement of the
+time-resolved results.

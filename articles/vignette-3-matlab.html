@@ -68,28 +68,159 @@
 
     
     
-<p><em>Assimilative causal inference (ACI) in R</em>
-(<code><a href="../articles/vignette-1-intro.html">vignette("vignette-1-intro")</a></code>) runs the engine and <em>The
-closed-form ACI engine</em>
-(<code><a href="../articles/vignette-2-advanced.html">vignette("vignette-2-advanced")</a></code>) documents its arguments.
-This one is about the codebase underneath both: the reference MATLAB
-implementation <code>ACI_code</code>, which models and which numbers
-this package reproduces from it, where it deliberately departs, and how
-far each correspondence has actually been checked.</p>
-<p>Two claims are kept apart throughout. <strong>Coefficient and
-inference agreement</strong> says that given the same driving path, the
-package’s realised model coefficients, filter, smoother and metric match
-the script’s. <strong>Pathwise simulator agreement</strong> says that
-<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> generates the same trajectories the script does.
-Only the first is claimed here, and only where a constructor says
-so.</p>
+<p>Use this guide when comparing acir results with the reference MATLAB
+implementation <code>ACI_code</code> or choosing settings to match it.
+It explains which models and numerical results have been compared, where
+acir differs, and what the evidence establishes.</p>
+<p>For a first analysis, start with <em>Assimilative causal inference
+(ACI) in R</em> (<code><a href="../articles/vignette-1-intro.html">vignette("vignette-1-intro")</a></code>). <a href="vignette-2-advanced.html">The closed-form ACI engine</a>
+(<code><a href="../articles/vignette-2-advanced.html">vignette("vignette-2-advanced")</a></code>) explains the package’s
+arguments.</p>
+<p>These R examples use simulated records and require
+<code><a href="https://github.com/biometryhub/ACI" class="external-link">library(acir)</a></code>. They do not execute the MATLAB scripts or
+need a MATLAB installation.</p>
+<p>The <a href="#comparison-settings">common comparison settings</a>
+apply to reconstructions and ACI curves. CIR comparisons also require
+the <a href="#range-settings">range settings</a>.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Comparison task</th>
+<th>Section</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Check what a built-in model reproduces</td>
+<td><a href="#model-provenance">Model provenance</a></td>
+</tr>
+<tr class="even">
+<td>Reconstruct hidden central Pacific temperature</td>
+<td>
+<a href="#tc-approximation">The TC approximation</a> and <a href="#tc-compatibility">the omitted contribution</a>
+</td>
+</tr>
+<tr class="odd">
+<td>Match a conditional script’s first update</td>
+<td><a href="#first-update">First-update convention</a></td>
+</tr>
+<tr class="even">
+<td>Choose the observations used with hidden tau</td>
+<td><a href="#tau-observations">Two observation sets</a></td>
+</tr>
+<tr class="odd">
+<td>Compare a causal influence range</td>
+<td><a href="#range-settings">Range settings</a></td>
+</tr>
+<tr class="even">
+<td>Assess a correspondence claim</td>
+<td><a href="#evidence">Evidence</a></td>
+</tr>
+</tbody>
+</table>
+<p>Two kinds of agreement must be distinguished. <strong>Coefficient and
+inference agreement</strong> compares the coefficients evaluated along
+the same observed record, followed by the filter, smoother and ACI
+results. The comparison uses matching parameters, initial distributions
+for the hidden variables, observation sets and numerical settings.
+Agreement is limited to the cases, quantities and tolerances documented
+in the evidence records. <strong>Pathwise simulator agreement</strong>
+would mean that <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> generates the same trajectories
+as the MATLAB script. That is not claimed here.</p>
 <div class="section level2">
-<h2 id="what-is-claimed-model-by-model">1. What is claimed, model by model<a class="anchor" aria-label="anchor" href="#what-is-claimed-model-by-model"></a>
+<h2 id="match-the-comparison-settings">1. Match the comparison settings<a class="anchor" aria-label="anchor" href="#match-the-comparison-settings"></a>
+</h2>
+<div class="section level3">
+<h3 id="comparison-settings">Common requirements<a class="anchor" aria-label="anchor" href="#comparison-settings"></a>
+</h3>
+<p>For any comparison, match the observed record and channels, model
+parameters, initial distribution and numerical settings. For
+reconstructed states and ACI, check the smoother scheme and any
+covariance adjustments. An ACI result records these in
+<code>meta$smoother_scheme</code> and
+<code>meta$regularization</code>:</p>
+<ul>
+<li>
+<code>meta$smoother_scheme</code> distinguishes numerical
+integration of the continuous backward equation from a discrete
+recursion based on Theorem 3. Both are finite-step approximations.
+Agreement with a reference recursion does not establish accuracy for the
+continuous model. <em>The closed-form ACI engine</em>, section 5,
+reports their differences on the saved comparison record.</li>
+<li>A <code>meta$regularization$policy</code> value of
+<code>"floor"</code> means covariance adjustments were allowed by the
+selected <code>regularize</code> setting, or were inherited from a
+filter or lag table used in the calculation. The full
+<code>meta$regularization</code> list reports whether any covariance was
+adjusted, how many times and where. <em>The closed-form ACI engine</em>,
+section 6, explains the adjustment.</li>
+</ul>
+</div>
+<div class="section level3">
+<h3 id="range-settings">Settings for causal influence ranges<a class="anchor" aria-label="anchor" href="#range-settings"></a>
+</h3>
+<p>When comparing CIR, also match the range calculation and its
+reporting conventions. These settings are additional to the <a href="#comparison-settings">common requirements</a>:</p>
+<ul>
+<li>
+<code>method</code> distinguishes the objective range, which
+averages ranges calculated at different thresholds, from the reference
+script’s ratio of the row’s time integral to its peak.
+<code>bound</code> also records whether rows were truncated. The two
+calculations are not interchangeable: the predecessor R package used
+“objective” to name the ratio.</li>
+<li>
+<code>meta$quadrature</code> covers the
+<code>"matlab_eps_grid"</code> compatibility mode and the
+<code>"simpson"</code> / <code>"sum"</code> split between the ACI and
+FBCIR reference scripts.</li>
+<li>
+<code>meta$convention</code> distinguishes the reference script’s
+count from the paper’s lag time. The count adds one observation step to
+the last lag exceeding the threshold. Both conventions return zero when
+nothing exceeds it.</li>
+</ul>
+<p>The CIR arguments are documented in <em>The closed-form ACI
+engine</em>, section 3, with examples of how the choices change the
+reported ranges.</p>
+</div>
+<div class="section level3">
+<h3 id="settings-example">Recorded settings<a class="anchor" aria-label="anchor" href="#settings-example"></a>
+</h3>
+<p>This dyad example prints the common and CIR settings. The later model
+examples do not use the objects created here.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">m</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_dyad_model.html">aci_dyad_model</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">sim</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">m</span>, seed <span class="op">=</span> <span class="fl">7</span>, t_end <span class="op">=</span> <span class="fl">4</span>, dt <span class="op">=</span> <span class="fl">0.01</span>, burn_in <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">ob</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_obs.html">as_obs</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span></span>
+<span><span class="va">init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fl">0</span>, cov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">a</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci.html">aci</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">ob</span>, init <span class="op">=</span> <span class="va">init</span><span class="op">)</span></span>
+<span><span class="va">fc</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_range.html">aci_range</a></span><span class="op">(</span><span class="va">a</span>, anchors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ob</span><span class="op">$</span><span class="va">t</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">20L</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Warning in .forward_cir_compiled(bundle, filter = x$paths$filter, init =</span></span>
+<span><span class="co">#&gt; x$handles$init, : 1 forward CIR values masked (M &lt; 1e-05); interpret CIRs</span></span>
+<span><span class="co">#&gt; jointly with the ACI metric (Andreou &amp; Chen 2026, Remark B.4).</span></span>
+<span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>smoother_scheme <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">smoother_scheme</span>,</span>
+<span>  regularization  <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">regularization</span><span class="op">$</span><span class="va">policy</span>,</span>
+<span>  cir_method      <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">method</span>,</span>
+<span>  cir_bound       <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">bound</span>,</span>
+<span>  cir_quadrature  <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">quadrature</span>,</span>
+<span>  cir_convention  <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">convention</span><span class="op">)</span></span>
+<span><span class="co">#&gt;        smoother_scheme         regularization             cir_method </span></span>
+<span><span class="co">#&gt;   "backward_ode_euler"                 "none"                "exact" </span></span>
+<span><span class="co">#&gt;              cir_bound         cir_quadrature         cir_convention </span></span>
+<span><span class="co">#&gt; "layer_cake_objective"              "simpson"                "count"</span></span></code></pre></div>
+</div>
+</div>
+<div class="section level2">
+<h2 id="model-provenance">2. What is claimed, model by model<a class="anchor" aria-label="anchor" href="#model-provenance"></a>
 </h2>
 <p>Three constructors carry the reference codebase’s models. Each
 records its provenance and how far the correspondence has been
 checked:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/aci_dyad_model.html">aci_dyad_model</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">provenance</span></span>
 <span><span class="co">#&gt; [1] "andreou2026aci Sections 3.1 and SI.4.1; ACI_code-main/dyad_interaction_model.m"</span></span>
 <span><span class="fu"><a href="../reference/aci_dyad_model.html">aci_dyad_model</a></span><span class="op">(</span><span class="op">)</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">source_status</span></span>
@@ -104,21 +235,22 @@ checked:</p>
 <span><span class="co">#&gt; [1] "paper + MATLAB checked"</span></span>
 <span><span class="fu"><a href="../reference/aci_predprey_model.html">aci_predprey_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"prey"</span><span class="op">)</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">matlab_simulator_parity</span></span>
 <span><span class="co">#&gt; [1] TRUE</span></span></code></pre></div>
-<p><code>matlab_simulator_parity = FALSE</code> on the ENSO family is a
-deliberate, recorded limitation rather than an omission:
-<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> is Euler-Maruyama throughout, while the MATLAB
-ENSO scripts mix Euler updates for the interannual variables with
-Milstein-style updates for <span class="math inline">I</span> and <span class="math inline">\tau</span>.</p>
+<p>The ENSO family records <code>matlab_simulator_parity = FALSE</code>
+because <code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> uses Euler-Maruyama throughout, while
+the MATLAB ENSO scripts use Euler updates for the interannual variables
+and Milstein-style updates for <span class="math inline">I</span> and
+<span class="math inline">\tau</span>.</p>
 <div class="section level3">
 <h3 id="the-predator-prey-partitions">The predator-prey partitions<a class="anchor" aria-label="anchor" href="#the-predator-prey-partitions"></a>
 </h3>
 <p>The stochastic Lotka-Volterra example of the supplementary material
-is supplied as two constructors rather than one, because the MATLAB file
-contains sequential direction-specific blocks: one run treats the prey
-as hidden, a later one treats the predator as hidden, and they are
-separate causal questions on the same system. The package keeps them
-separate, and the metric answers each on its own model:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+is supplied as two partitions through <code><a href="../reference/aci_predprey_model.html">aci_predprey_model()</a></code>,
+because the MATLAB file contains sequential direction-specific blocks:
+one run treats the prey as hidden, a later one treats the predator as
+hidden, and they are separate causal questions on the same system. The
+package keeps them separate, and the metric answers each on its own
+model:</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mp_prey</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_predprey_model.html">aci_predprey_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"prey"</span><span class="op">)</span></span>
 <span><span class="va">mp_pred</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_predprey_model.html">aci_predprey_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"predator"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>prey_hidden <span class="op">=</span> <span class="va">mp_prey</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">vars</span><span class="op">$</span><span class="va">hidden</span>,</span>
@@ -139,25 +271,28 @@ separate, and the metric answers each on its own model:</p>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>peak_prey_hidden <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">a_prey</span><span class="op">$</span><span class="va">aci</span><span class="op">)</span>, peak_predator_hidden <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="va">a_pred</span><span class="op">$</span><span class="va">aci</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     peak_prey_hidden peak_predator_hidden </span></span>
 <span><span class="co">#&gt;            0.9290962            2.3191319</span></span></code></pre></div>
-<p>The two numbers are not comparable to each other. They are peaks of
-two different metrics, on two different hidden states, along two
-different paths. Reading one against the other would be reading a
-direction off an accident of scaling. Compare each against its own
-decoupled behaviour instead.</p>
-<p>Note what the metadata carries here:
-<code><a href="../reference/aci_predprey_model.html">aci_predprey_model()</a></code> records
-<code>source_status = "paper + MATLAB checked"</code> (its coefficients
-are graded against the authors’ source in the oracle suite), and
+<p>These peaks describe different hidden states on separately simulated
+records. They do not rank the two directions on a shared predator-prey
+record. For that comparison, both partitions would need the same
+underlying record and specified initial distributions and numerical
+settings. Each partition can also be compared with its own decoupled
+behaviour.</p>
+<p><code><a href="../reference/aci_predprey_model.html">aci_predprey_model()</a></code> records
+<code>source_status = "paper + MATLAB checked"</code>: its coefficients
+are compared with the authors’ source in the package tests.
 <code>matlab_simulator_parity = TRUE</code> records that
-<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and <code>noisy_predator_prey_model.m</code> use
-the same Euler-Maruyama scheme. The <code>simulation_convention</code>
-field states the limit of that claim: scheme agreement only, since the
-RNG streams differ, and no pathwise parity is claimed.</p>
+<code><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate()</a></code> and <code>noisy_predator_prey_model.m</code>
+both use Euler-Maruyama. The <code>simulation_convention</code> field
+limits this claim to the numerical scheme. Their random-number streams
+differ, so identical simulated trajectories are not claimed.</p>
 </div>
 </div>
 <div class="section level2">
-<h2 id="the-one-partition-that-is-an-approximation-and-says-so">2. The one partition that is an approximation, and says so<a class="anchor" aria-label="anchor" href="#the-one-partition-that-is-an-approximation-and-says-so"></a>
+<h2 id="tc-approximation">3. Reconstructing TC with an approximation<a class="anchor" aria-label="anchor" href="#tc-approximation"></a>
 </h2>
+<p>The <a href="#tc-setup">TC setup</a> supplies the model and inputs
+used in the <a href="#tc-compatibility">omitted-contribution
+comparison</a>.</p>
 <p><code><a href="../reference/aci_enso_model.html">aci_enso_model()</a></code> covers the five hidden partitions of
 the reference codebase. Four of them split the six-state drift exactly.
 The fifth, <span class="math inline">T_C</span> hidden, cannot: the
@@ -165,11 +300,15 @@ damping <span class="math inline">c_1(t, T_C)\,T_C</span> is cubic in
 <span class="math inline">T_C</span>, so the system is not conditionally
 Gaussian with <span class="math inline">T_C</span> withheld, and the
 reference script restores conditional linearity by freezing <span class="math inline">c_1</span> at the climatology <span class="math inline">T_C = 0</span>. The constructor requires that
-substitution to be named, and the model it returns assimilates only
-<span class="math inline">(T_E, I)</span>, with <span class="math inline">u</span>, <span class="math inline">h_W</span> and
-<span class="math inline">\tau</span> supplied as prescribed forcings
-looked up by index on their own grid:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+substitution to be named, and the model it returns takes <span class="math inline">(T_E, I)</span> as its observed channels. The
+supplied <span class="math inline">u</span>, <span class="math inline">h_W</span> and <span class="math inline">\tau</span>
+series enter its equations as known inputs, called prescribed forcings.
+Their values are read at the matching indices of the supplied time
+grid.</p>
+<div class="section level3">
+<h3 id="tc-setup">Set up the TC comparison<a class="anchor" aria-label="anchor" href="#tc-setup"></a>
+</h3>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mj</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_enso_model.html">aci_enso_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"u"</span>, <span class="st">"hW"</span>, <span class="st">"tau"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">sj</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">mj</span>, seed <span class="op">=</span> <span class="fl">21</span>, t_end <span class="op">=</span> <span class="fl">4</span>, dt <span class="op">=</span> <span class="fl">5e-3</span>, burn_in <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">path</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span>t <span class="op">=</span> <span class="va">sj</span><span class="op">$</span><span class="va">obs</span><span class="op">$</span><span class="va">t</span>, u <span class="op">=</span> <span class="va">sj</span><span class="op">$</span><span class="va">hidden</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span>, hW <span class="op">=</span> <span class="va">sj</span><span class="op">$</span><span class="va">hidden</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span>,</span>
@@ -184,10 +323,9 @@ looked up by index on their own grid:</p>
 <span>  approximation <span class="op">=</span> <span class="va">mtc</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">approximation</span><span class="op">)</span></span>
 <span><span class="co">#&gt;          observed        prescribed     approximation </span></span>
 <span><span class="co">#&gt;           "TE, I"      "u, hW, tau" "zeroth_order_c1"</span></span></code></pre></div>
-<p>The refusal is shown through a small helper that catches the classed
-condition and prints its class and message, so the reader sees what the
-package says rather than a halted chunk:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<p>A small helper catches the error shown below and prints its condition
+class and message, so the example can continue:</p>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">refused</span> <span class="op">&lt;-</span> <span class="kw">function</span><span class="op">(</span><span class="va">expr</span><span class="op">)</span> <span class="op">{</span></span>
 <span>  <span class="kw"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">tryCatch</a></span><span class="op">(</span><span class="op">{</span></span>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/force.html" class="external-link">force</a></span><span class="op">(</span><span class="va">expr</span><span class="op">)</span></span>
@@ -196,31 +334,43 @@ package says rather than a halted chunk:</p>
 <span>    <span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/class.html" class="external-link">class</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>, <span class="st">": "</span>, <span class="fu"><a href="https://rdrr.io/r/base/conditions.html" class="external-link">conditionMessage</a></span><span class="op">(</span><span class="va">e</span><span class="op">)</span>, <span class="st">"\n"</span>, sep <span class="op">=</span> <span class="st">""</span><span class="op">)</span></span>
 <span>  <span class="op">}</span><span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
-<p>What the filter and smoother return are the moments of that
-<em>approximating</em> model, not of the six-state system, so the model
-refuses to generate a path of its own and names the constructor that
-can:</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<p>The filter and smoother numerically approximate the means and
+covariances of the model with <span class="math inline">c_1</span>
+frozen at <span class="math inline">T_C = 0</span>, instead of those of
+the original six-state system. This constructor refuses simulation and
+names a constructor for the full system:</p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">refused</span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">mtc</span>, seed <span class="op">=</span> <span class="fl">1</span>, t_end <span class="op">=</span> <span class="fl">1</span>, dt <span class="op">=</span> <span class="fl">5e-3</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; aci_error_model_contract: 'ENSO6[aci_code] (TC hidden, zeroth-order c1)' is an inference-only model: its coefficients approximate a larger system that it cannot itself generate. L_y is the time-only series r_C - c1(t, 0), a zeroth-order Taylor expansion of the cubic damping about the climatology TC = 0 (ENSO_model_cond_ACI_T_C_unobs.m:1052, :1150). The filter and smoother moments are those of this approximating model, not of the six-state system, whose simulator keeps the full nonlinear c1(t, TC) (:1105-1106, :1124). Simulate the full system with aci_enso_model(hidden = c("u", "hW", "tau"), variant = "aci_code") and build this model from that path.</span></span></code></pre></div>
 </div>
+</div>
 <div class="section level2">
-<h2 id="matlab_defect_compat-and-the-defect-it-names">3. <code>matlab_defect_compat</code>, and the defect it names<a class="anchor" aria-label="anchor" href="#matlab_defect_compat-and-the-defect-it-names"></a>
+<h2 id="tc-compatibility">4. Choose whether to reproduce the omitted contribution<a class="anchor" aria-label="anchor" href="#tc-compatibility"></a>
 </h2>
-<p><code>matlab_defect_compat = TRUE</code> reproduces one further
-departure: the script’s assimilation forcing omits a thermocline term
-its own simulator drift carries. The omission moves the means and leaves
-both covariance sequences untouched, because the term enters only the
-mean equations:</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<p>This comparison uses <code>sj</code>, <code>path</code> and
+<code>mtc</code> from the <a href="#tc-setup">TC setup</a>.</p>
+<p>By default, the model with <span class="math inline">T_C</span>
+hidden includes <span class="math inline">\gamma_C h_W</span> in its
+drift, the deterministic rate of change. Here <span class="math inline">h_W</span> is the anomaly in western Pacific
+thermocline depth, and <span class="math inline">\gamma_C</span> sets
+its contribution to the central Pacific sea surface temperature anomaly
+<span class="math inline">T_C</span>. The thermocline is the layer where
+water temperature changes rapidly with depth.</p>
+<p>The reference script includes this contribution when simulating <span class="math inline">T_C</span>, but omits it from the forcing used by
+its filter and smoother. Setting
+<code>matlab_defect_compat = TRUE</code> asks
+<code><a href="../reference/aci_enso_model.html">aci_enso_model()</a></code> to omit the same contribution. This
+changes the reconstructed means and ACI, while leaving the covariance
+sequences unchanged because the term enters only the mean equations:</p>
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">obc</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/observed_trajectory.html">observed_trajectory</a></span><span class="op">(</span><span class="va">sj</span><span class="op">$</span><span class="va">obs</span><span class="op">$</span><span class="va">t</span>,</span>
 <span>                              <span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span>TE <span class="op">=</span> <span class="va">sj</span><span class="op">$</span><span class="va">obs</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="st">"TE"</span><span class="op">]</span>, I <span class="op">=</span> <span class="va">sj</span><span class="op">$</span><span class="va">obs</span><span class="op">$</span><span class="va">x</span><span class="op">[</span>, <span class="st">"I"</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">init_c</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="va">sj</span><span class="op">$</span><span class="va">obs</span><span class="op">$</span><span class="va">x</span><span class="op">[</span><span class="fl">1</span>, <span class="st">"TC"</span><span class="op">]</span>, cov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">0.1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">mtd</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_enso_model.html">aci_enso_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"TC"</span>, approximation <span class="op">=</span> <span class="st">"zeroth_order_c1"</span>,</span>
 <span>                         prescribed <span class="op">=</span> <span class="va">path</span>, matlab_defect_compat <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">f_inc</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_filter.html">aci_filter</a></span><span class="op">(</span><span class="va">mtc</span>, <span class="va">obc</span>, init <span class="op">=</span> <span class="va">init_c</span><span class="op">)</span>   <span class="co"># term included</span></span>
-<span><span class="va">f_omit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_filter.html">aci_filter</a></span><span class="op">(</span><span class="va">mtd</span>, <span class="va">obc</span>, init <span class="op">=</span> <span class="va">init_c</span><span class="op">)</span>   <span class="co"># script verbatim</span></span>
+<span><span class="va">f_inc</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_filter.html">aci_filter</a></span><span class="op">(</span><span class="va">mtc</span>, <span class="va">obc</span>, init <span class="op">=</span> <span class="va">init_c</span><span class="op">)</span>   <span class="co"># TC drift includes gamma * hW</span></span>
+<span><span class="va">f_omit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_filter.html">aci_filter</a></span><span class="op">(</span><span class="va">mtd</span>, <span class="va">obc</span>, init <span class="op">=</span> <span class="va">init_c</span><span class="op">)</span>   <span class="co"># TC drift omits gamma * hW</span></span>
 <span><span class="va">a_inc</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci.html">aci</a></span><span class="op">(</span><span class="va">mtc</span>, <span class="va">obc</span>, init <span class="op">=</span> <span class="va">init_c</span><span class="op">)</span></span>
 <span><span class="va">a_omit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci.html">aci</a></span><span class="op">(</span><span class="va">mtd</span>, <span class="va">obc</span>, init <span class="op">=</span> <span class="va">init_c</span><span class="op">)</span></span>
 <span></span>
@@ -231,24 +381,28 @@ mean equations:</p>
 <span>  integrated_ratio <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">a_omit</span><span class="op">$</span><span class="va">aci</span><span class="op">)</span> <span class="op">/</span> <span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">a_inc</span><span class="op">$</span><span class="va">aci</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt;  filter_mean_gap          aci_gap integrated_ratio </span></span>
 <span><span class="co">#&gt;       0.01268602       0.20901185       1.23047787</span></span></code></pre></div>
-<p>The default is the corrected term, not the script. That is a
-deliberate choice and it is the one place in the package where the
-default is <em>not</em> the reference behaviour: the term is available,
-its omission is inconsistent with the same script’s own simulator, and
-the sibling scripts carry it. Anyone grading against published
-<code>T_C</code> output should set
-<code>matlab_defect_compat = TRUE</code> and say so.</p>
+<p>Keep the default to include <span class="math inline">\gamma_C
+h_W</span> (<code>gamma * hW</code> in the R model). Select
+<code>matlab_defect_compat = TRUE</code> when reproducing the script’s
+omission, and report that choice. The switch does not reproduce every
+script convention: the package evaluates seasonal coefficients at each
+state time, whereas the MATLAB stored arrays evaluate them one step
+ahead after the first element. <code>meta$coefficient_phase</code> and
+<code>meta$coefficient_phase_note</code> record that distinction.</p>
 </div>
 <div class="section level2">
-<h2 id="the-first-slice-convention-in-the-conditional-scripts">4. The first-slice convention in the conditional scripts<a class="anchor" aria-label="anchor" href="#the-first-slice-convention-in-the-conditional-scripts"></a>
+<h2 id="first-update">5. The first update in the conditional scripts<a class="anchor" aria-label="anchor" href="#first-update"></a>
 </h2>
-<p>The reference conditional scripts fill the first slice of the
-observation-precision array with the <strong>full</strong> Gram inverse
-and mask only the later slices. That is a convention, not a kernel
-failure, and <code>first_step</code> names both sides of it.
-<code>"uniform"</code> masks every slice and is the default, and
-<code>"matlab"</code> reproduces the asymmetry:</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<p>The observation precision matrix is the inverse of <span class="math inline">G_{xx}</span>, the covariance per unit time of the
+noise driving the observed variables. The reference conditional scripts
+include all observed variables in the first stored precision matrix.
+Later matrices are masked to give weight only to the selected
+observations.</p>
+<p>The <code>first_step</code> argument controls this difference. The
+default, <code>"uniform"</code>, applies the mask at every time.
+<code>"matlab"</code> leaves the first matrix unmasked, matching the
+reference scripts:</p>
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">me</span>     <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_enso_model.html">aci_enso_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"hW"</span><span class="op">)</span></span>
 <span><span class="va">se</span>     <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">me</span>, seed <span class="op">=</span> <span class="fl">12</span>, t_end <span class="op">=</span> <span class="fl">4</span>, dt <span class="op">=</span> <span class="fl">5e-3</span>, burn_in <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">obe</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_obs.html">as_obs</a></span><span class="op">(</span><span class="va">se</span><span class="op">)</span></span>
@@ -273,30 +427,33 @@ failure, and <code>first_step</code> names both sides of it.
 <span><span class="co">#&gt;           0.311642248           5.639302856           0.004861257 </span></span>
 <span><span class="co">#&gt;          peak_aci_gap   integrated_relative </span></span>
 <span><span class="co">#&gt;          -0.277286818          -0.142954074</span></span></code></pre></div>
-<p>One slice out of 801 moves the run by that much, and the difference
-decays through the record rather than vanishing: it is still above
-round-off at the last step. <code>"matlab"</code> applies to
-<code>method = "mask"</code> only, which is where a masked precision
-path exists, and it is exactly inert wherever the mask itself is.</p>
+<p>On this record of 801 observation times, changing the first precision
+matrix affects later filter updates. The output shows the difference
+between the filter means at the final observation, along with changes in
+ACI. <code>first_step = "matlab"</code> applies only to
+<code>method = "mask"</code>. It has no effect when the mask itself does
+not affect the calculation.</p>
 </div>
 <div class="section level2">
-<h2 id="the-tau-partition-two-estimands-not-two-implementations">5. The <span class="math inline">\tau</span> partition: two
-estimands, not two implementations<a class="anchor" aria-label="anchor" href="#the-tau-partition-two-estimands-not-two-implementations"></a>
+<h2 id="tau-observations">6. Choose the observed effects for the <span class="math inline">\tau</span> partition<a class="anchor" aria-label="anchor" href="#tau-observations"></a>
 </h2>
-<p>The <span class="math inline">\tau</span>-hidden reference script
-prescribes <span class="math inline">u</span> and <span class="math inline">h_W</span> as known series and runs a three-channel
-observed process, stating that this “will yield the same results” as the
-five-channel form. On our path it does not. Both prescribed channels
-have non-zero <span class="math inline">L_x</span> rows, so they carry
-genuine <span class="math inline">\tau</span> information, and
-prescribing them reproduces their effect on the drift but not their
-innovations.</p>
-<p>That is why the estimand is a constructor argument here rather than a
-caller’s option. <code>observations = "reduced"</code> is the script’s
-estimand and the default for this partition, carried as a specification
-the assimilation runs whenever the caller supplies none, and
-<code>"full"</code> is the five-channel construction:</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<p>The reference script with <span class="math inline">\tau</span>
+hidden assimilates <span class="math inline">(T_C, T_E, I)</span> and
+supplies <span class="math inline">u</span> and <span class="math inline">h_W</span> as known series in the equations. It
+states that this “will yield the same results” as assimilating all five
+observed variables. On the record below, the results differ. The
+observed changes in <span class="math inline">u</span> and <span class="math inline">h_W</span> carry information about <span class="math inline">\tau</span>. Supplying those series only as forcing
+retains their effects on the drift but excludes their assimilation
+updates.</p>
+<p>The constructor’s <code>observations</code> argument selects between
+these two estimands, which use different sets of observed effects.
+<code>observations = "reduced"</code> selects the reference script’s set
+and is the default when <span class="math inline">\tau</span> is hidden.
+The assimilation functions apply it automatically and refuse an
+additional <code>conditional</code> argument.
+<code>observations = "full"</code> assimilates all five observed
+variables:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">mt_red</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_enso_model.html">aci_enso_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"tau"</span><span class="op">)</span></span>
 <span><span class="va">mt_full</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_enso_model.html">aci_enso_model</a></span><span class="op">(</span>hidden <span class="op">=</span> <span class="st">"tau"</span>, observations <span class="op">=</span> <span class="st">"full"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>default <span class="op">=</span> <span class="va">mt_red</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">observations</span>, alternative <span class="op">=</span> <span class="va">mt_full</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">observations</span><span class="op">)</span></span>
@@ -328,14 +485,12 @@ the assimilation runs whenever the caller supplies none, and
 <p>Observations are supplied on all five channels either way. What
 changes is which of them are assimilated and which are read as known
 forcing.</p>
-<p>The independent measurement on the shared comparison record, kept in
-the development record (section 7), found the same shape at larger
-amplitude: time-resolved ACI differing by up to 0.776, which is 3.1
-times its own mean level, with Pearson correlation 0.905, while the
-<em>time-averaged</em> ACI agreed to within 0.5%. The shortcut roughly
-preserves the average level while materially distorting the
-time-resolved curve, and the time-resolved curve is what the method
-reports.</p>
+<p>The saved measurement on the shared comparison record, kept in the <a href="#evidence">development record linked below</a>, found
+time-resolved ACI differing by up to 0.776, with Pearson correlation
+0.905. The <em>time-averaged</em> ACI differed by about 0.5%. On that
+record, similar averages therefore accompanied substantial differences
+in the time-resolved curves. The two observation sets need not give
+similar averages on other records.</p>
 <p>The two forms are therefore <strong>different estimands</strong>, and
 any fidelity claim has to say which observation set it reproduces.
 <code>meta$observations</code> records which one a model carries, and
@@ -343,110 +498,61 @@ the development record has the measurements behind the choice of
 default.</p>
 </div>
 <div class="section level2">
-<h2 id="reading-the-conventions-off-a-result">6. Reading the conventions off a result<a class="anchor" aria-label="anchor" href="#reading-the-conventions-off-a-result"></a>
+<h2 id="evidence">7. What the evidence establishes<a class="anchor" aria-label="anchor" href="#evidence"></a>
 </h2>
-<p>Reproducing a published number means matching every convention that
-number was computed under, and the package’s position is that those
-conventions belong on the result object rather than in a reader’s
-memory. The fields to check, and where each is explained:</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">m</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_dyad_model.html">aci_dyad_model</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="va">sim</span>  <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/simulate.html" class="external-link">simulate</a></span><span class="op">(</span><span class="va">m</span>, seed <span class="op">=</span> <span class="fl">7</span>, t_end <span class="op">=</span> <span class="fl">4</span>, dt <span class="op">=</span> <span class="fl">0.01</span>, burn_in <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">ob</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/as_obs.html">as_obs</a></span><span class="op">(</span><span class="va">sim</span><span class="op">)</span></span>
-<span><span class="va">init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fl">0</span>, cov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="va">a</span>    <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci.html">aci</a></span><span class="op">(</span><span class="va">m</span>, <span class="va">ob</span>, init <span class="op">=</span> <span class="va">init</span><span class="op">)</span></span>
-<span><span class="va">fc</span>   <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_range.html">aci_range</a></span><span class="op">(</span><span class="va">a</span>, anchors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ob</span><span class="op">$</span><span class="va">t</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">20L</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Warning in .forward_cir_compiled(bundle, filter = x$paths$filter, init =</span></span>
-<span><span class="co">#&gt; x$handles$init, : 1 forward CIR values masked (M &lt; 1e-05); interpret CIRs</span></span>
-<span><span class="co">#&gt; jointly with the ACI metric (Andreou &amp; Chen 2026, Remark B.4).</span></span>
-<span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>smoother_scheme <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">smoother_scheme</span>,</span>
-<span>  regularization  <span class="op">=</span> <span class="va">a</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">regularization</span><span class="op">$</span><span class="va">policy</span>,</span>
-<span>  cir_method      <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">method</span>,</span>
-<span>  cir_bound       <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">bound</span>,</span>
-<span>  cir_quadrature  <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">quadrature</span>,</span>
-<span>  cir_convention  <span class="op">=</span> <span class="va">fc</span><span class="op">$</span><span class="va">meta</span><span class="op">$</span><span class="va">convention</span><span class="op">)</span></span>
-<span><span class="co">#&gt;        smoother_scheme         regularization             cir_method </span></span>
-<span><span class="co">#&gt;   "backward_ode_euler"                 "none"                "exact" </span></span>
-<span><span class="co">#&gt;              cir_bound         cir_quadrature         cir_convention </span></span>
-<span><span class="co">#&gt; "layer_cake_objective"              "simpson"                "count"</span></span></code></pre></div>
-<ul>
-<li>
-<code>smoother_scheme</code> distinguishes the continuous backward
-equation from the discrete Theorem 3 posterior. They differ at first
-order in <span class="math inline">\Delta t</span> and the difference is
-not small. <em>The closed-form ACI engine</em>, section 5, measures
-it.</li>
-<li>
-<code>regularization</code> is <code>"none"</code> on a strict run
-and <code>"floor"</code> where the caller opted into projecting
-covariances back into the positive-definite cone. On a
-<code>"floor"</code> run the same list records how many times it fired
-and where.</li>
-<li>
-<code>method</code> and <code>bound</code> distinguish the
-definitional objective from the reference script’s efficient ratio, and
-say whether the table behind the number was truncated. The two
-functionals are not interchangeable, and the word “objective” names the
-ratio in the predecessor R implementation.</li>
-<li>
-<code>quadrature</code> covers the <code>"matlab_eps_grid"</code>
-compatibility mode and the <code>"simpson"</code> / <code>"sum"</code>
-split between the ACI and FBCIR reference scripts.</li>
-<li>
-<code>convention</code> distinguishes the reference script’s
-index-count read-out of the subjective range from the paper’s lag time,
-which differ by exactly one grid step.</li>
-</ul>
-<p>The arguments behind the CIR-side fields are documented in <em>The
-closed-form ACI engine</em>, section 3, with the size of each change
-measured there. What this section adds is only the instruction to read
-them off the object before comparing anything against a figure.</p>
-</div>
-<div class="section level2">
-<h2 id="what-the-evidence-is-and-what-it-is-not">7. What the evidence is, and what it is not<a class="anchor" aria-label="anchor" href="#what-the-evidence-is-and-what-it-is-not"></a>
-</h2>
-<p>Fidelity claims in this package are graded by the kind of evidence
-behind them, and the kinds are not interchangeable.</p>
+<p>Fidelity claims in this package depend on the kind of evidence behind
+them, and the kinds are not interchangeable.</p>
 <ul>
 <li>A <strong>MATLAB harness adapted from the authors’ scripts</strong>
-supplies the dyad and predator-prey reference outputs. These fixture
-files were generated locally by executing the harnesses, rather than
-shipped by the authors. Their provenance and the quantities they grade
-are recorded in the fixture manifests and
-<code>inst/evidence/register.csv</code>.</li>
+supplies the dyad and predator-prey reference outputs. These harnesses
+are programs run locally to generate saved reference files, called
+fixtures. The authors did not ship those files. Their provenance and the
+quantities compared are recorded in the fixture manifests and the source
+repository’s <a href="https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/acir/inst/evidence/register.csv" class="external-link">evidence
+register</a>.</li>
 <li>A <strong>source-derived reference</strong> uses inputs and
 calculations drawn from the reference scripts. Six registered
 comparisons use saved outputs from the predecessor package
 <code>aci</code> 0.0.30. Those establish agreement with that
 implementation, without an independent MATLAB execution.</li>
 <li>An <strong>independent transcription</strong> re-implements
-published equations or a script’s numerics separately from the package,
-in R or MATLAB, and compares the two. The <span class="math inline">T_C</span> partition’s fixtures are of this kind:
-their oracle is the script <code>make-tc-fixtures.R</code> under the
-repository’s <code>tools/fixtures/</code>, and no MATLAB was executed to
-make them. These fixtures compare two transcriptions, without an
-execution of the authors’ MATLAB script.</li>
+published equations or a script’s calculations separately from the
+package, in R or MATLAB, and compares the results. The <span class="math inline">T_C</span> fixtures are of this kind. Their
+reference values were generated by <a href="https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/acir/tools/fixtures/make-tc-fixtures.R" class="external-link"><code>make-tc-fixtures.R</code></a>
+in the source repository. No MATLAB was executed to make them, so this
+comparison is between two transcriptions, without executing the authors’
+MATLAB script.</li>
 <li>
 <strong>Analytic identities</strong> are checks that must hold by
-construction, such as the two covariance sequences of section 3 being
-bit-identical because the omitted term enters only the mean equations.
-These are asserted as identities rather than as tolerances.</li>
+construction, such as the two covariance sequences in section 4 being
+exactly identical because the omitted term enters only the mean
+equations. They are checked for exact equality instead of agreement
+within a tolerance.</li>
 <li>
 <strong>Package-to-package agreement</strong> between two R
-implementations sharing a fixture set is shared evidence, not a second
-oracle. It is useful for locating a disagreement and it establishes
-nothing about MATLAB fidelity on its own.</li>
+implementations sharing a fixture set is shared evidence, not an
+independent reference. It helps locate a disagreement but does not by
+itself establish MATLAB fidelity.</li>
 <li>
 <strong>Behavioural tests</strong> fix the package’s own contracts,
 such as which inputs are refused. They say nothing about the reference
 at all.</li>
 </ul>
-<p>The measurements cited above by name are in the repository’s
-development record, <code>dev/acir-process-rationale.md</code>, which
-records each adopted change with the measurement and the accuracy gate
-behind it. Numbers computed in this vignette are computed on its own
-short records and are not those measurements.</p>
+<p>The measurements cited above by name are in the source repository’s
+<a href="https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/dev/acir-process-rationale.md" class="external-link">development
+record</a>, which records each adopted change with the measurement and
+the checks used to assess it. Numbers computed in this vignette are
+computed on its own short records and are not those measurements.</p>
+</div>
+<div class="section level2">
+<h2 id="reporting-a-comparison">Reporting a comparison<a class="anchor" aria-label="anchor" href="#reporting-a-comparison"></a>
+</h2>
+<p>State which record and reference you compared, the quantity and
+tolerance, and the settings that differed from the defaults. For a
+discrepancy, check the observation set, initial distribution, smoother
+and relevant compatibility settings, including range settings for CIR.
+Similar peaks or averages alone do not establish agreement of the
+time-resolved results.</p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -68,18 +68,25 @@
 
     
     
+<p>This tutorial takes you from a simulated observation record to a
+reconstruction, an ACI curve and a forward influence range. You need
+basic R and an installed copy of acir. Load it with
+<code><a href="https://github.com/biometryhub/ACI" class="external-link">library(acir)</a></code>. The simulation supplies a hidden path for
+comparison. Your own observations need not include that path.</p>
 <div class="section level2">
 <h2 id="the-question">1. The question<a class="anchor" aria-label="anchor" href="#the-question"></a>
 </h2>
 <p>Assimilative causal inference (Andreou, Chen and Bollt, 2026) treats
-causality as an inverse problem. Given a model of how an observed
-process <span class="math inline">x</span> and a hidden process <span class="math inline">y</span> evolve together, it asks whether the future
-of <span class="math inline">x</span> carries information about <span class="math inline">y_t</span> that the past of <span class="math inline">x</span> did not. If it does, <span class="math inline">y</span> influenced <span class="math inline">x</span> under the supplied model, and the amount of
+causality as an inverse problem. A model describes how an observed
+process <span class="math inline">x</span> and a candidate cause <span class="math inline">y</span> evolve together. Here <span class="math inline">y</span> is called hidden because its values are not
+supplied as observations for the calculation. ACI asks whether the
+future of <span class="math inline">x</span> carries information about
+<span class="math inline">y_t</span> that the past of <span class="math inline">x</span> did not. If it does, <span class="math inline">y</span> influenced <span class="math inline">x</span> under the supplied model, and the amount of
 new information is the strength of that influence at time <span class="math inline">t</span>. The answer is computed along one
-trajectory, so it describes causality as it happened rather than on
-average. The direction is the model’s: a positive value is influence
-under the dynamics that were supplied, not an empirically identified
-causal effect and not a significance test.</p>
+trajectory instead of being averaged across trajectories. It depends on
+the model, observation record and initial distribution assumed for <span class="math inline">y</span> (the prior). It is not an empirically
+identified causal effect or a significance test. A positive computed
+value can also reflect numerical error.</p>
 <p>The causal influence range (Andreou and Chen, 2026) extends the
 question from strength to duration: for how long does an influence
 planted at time <span class="math inline">t</span> persist, and how far
@@ -92,42 +99,22 @@ forward range.</p>
 <p>In a regression workflow the model is the output: <code><a href="https://rdrr.io/r/stats/lm.html" class="external-link">lm()</a></code>
 is handed data and returns coefficients. Here the model is the input, a
 statement of how the observed and hidden variables evolve and how noisy
-each is, supplied before the question is asked. It can be a benchmark
-constructor such as <code><a href="../reference/aci_dyad_model.html">aci_dyad_model()</a></code>, the coefficient
-blocks written directly with <code><a href="../reference/aci_model.html">aci_model()</a></code>, or a full drift
-that <code><a href="../reference/aci_model_from_affine.html">aci_model_from_affine()</a></code> splits for you. <em>The
-closed-form ACI engine</em> describes the three routes. The model
-supplies the likelihood; it is not estimated from the record, and
-learning the model from data is not part of this release.</p>
-<div class="section level3">
-<h3 id="two-reconstructions-and-one-number">Two reconstructions and one number<a class="anchor" aria-label="anchor" href="#two-reconstructions-and-one-number"></a>
-</h3>
-<p>Given the model, two Gaussian reconstructions of the hidden state are
-available in closed form:</p>
-<ul>
-<li>the <strong>filter</strong> <span class="math inline">p(y_t \mid
-x_{\le t})</span>, what the past of <span class="math inline">x</span>
-says.</li>
-<li>the <strong>smoother</strong> <span class="math inline">p(y_t \mid
-x_{\le T})</span>, what the past and the future of <span class="math inline">x</span> say together.</li>
-</ul>
-<p>If the future sharpens the reconstruction, <span class="math inline">y</span> influenced <span class="math inline">x</span> under the supplied model. The ACI metric is
-the relative entropy between the two,</p>
-<p><span class="math display">\mathrm{ACI}(t) =
-D_{\mathrm{KL}}\!\big(p^{\text{smoother}}_t \,\big\|\,
-p^{\text{filter}}_t\big) \ge 0,</span></p>
-<p><span class="math inline">\mathrm{ACI}(t)</span> is a pointwise
-information gain in nats; summed over the record with the step it is a
-time-integrated value in nats times model time. It splits into a
-<strong>signal</strong> part, from disagreement between the two means,
-and a <strong>dispersion</strong> part, from disagreement between the
-two spreads.</p>
-</div>
+each is, supplied before the question is asked. You can use a built-in
+model such as <code><a href="../reference/aci_dyad_model.html">aci_dyad_model()</a></code>, or supply its coefficient
+functions through <code><a href="../reference/aci_model.html">aci_model()</a></code>. The package does not learn
+the model from the record. The <a href="vignette-2-advanced.html#models-and-observations">model guide</a>
+explains the requirements and constructor choices.</p>
 </div>
 <div class="section level2">
 <h2 id="a-worked-example">3. A worked example<a class="anchor" aria-label="anchor" href="#a-worked-example"></a>
 </h2>
-<p>The model comes first, so the example simulates from it and holds the
+<p>The separate filter and smoother calls let you inspect the
+reconstructions compared by <code><a href="../reference/aci.html">aci()</a></code>.</p>
+<p>The example uses a dyad: two coupled scalar processes, with <span class="math inline">x_1</span> observed and <span class="math inline">y</span> hidden. The <code>d_x</code> and
+<code>d_y</code> parameters set damping, <code>f_x</code> and
+<code>f_y</code> set constant forcing, <code>s_x</code> and
+<code>s_y</code> set process-noise amplitudes, and <code>gamma</code>
+sets their coupling. The example simulates both processes and holds the
 hidden path aside to check the reconstruction against.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">truth</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_dyad_model.html">aci_dyad_model</a></span><span class="op">(</span>params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>d_x <span class="op">=</span> <span class="fl">1</span>, gamma <span class="op">=</span> <span class="fl">2</span>, f_x <span class="op">=</span> <span class="fl">1.5</span>, s_x <span class="op">=</span> <span class="fl">0.7</span>,</span>
@@ -139,33 +126,45 @@ hidden path aside to check the reconstruction against.</p>
 <span><span class="co">#&gt; 1 0.000 1.221123 0.4218527</span></span>
 <span><span class="co">#&gt; 2 0.005 1.198887 0.4526444</span></span>
 <span><span class="co">#&gt; 3 0.010 1.194724 0.5773667</span></span></code></pre></div>
-<p>The engine takes an observation object rather than a data frame, so
+<p>The engine takes an observation object instead of a data frame, so
 the observed column goes through <code><a href="../reference/observed_trajectory.html">observed_trajectory()</a></code>.
-That call is also the way in for your own data: it derives the time step
-from the supplied times and refuses a non-uniform grid.</p>
+That call is also the way in for your own data. It requires a finite
+value for every observed variable at each time, with equal spacing
+between the supplied times. It derives the time step from that spacing.
+The observed path is treated as noise-free. The model can include
+process noise, but this interface does not account for additional
+measurement error.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ob</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/observed_trajectory.html">observed_trajectory</a></span><span class="op">(</span><span class="va">dat</span><span class="op">$</span><span class="va">t</span>, <span class="va">dat</span><span class="op">$</span><span class="va">x1</span>, names <span class="op">=</span> <span class="st">"x1"</span><span class="op">)</span></span>
 <span><span class="va">ob</span></span>
 <span><span class="co">#&gt; &lt;obs_traj&gt; k = 1, N+1 = 1001, dt = 0.005, span [0, 5]</span></span></code></pre></div>
 <p>Supply the model, the observations and a prior on the hidden state.
-<code><a href="../reference/aci_filter.html">aci_filter()</a></code> and <code><a href="../reference/aci_smoother.html">aci_smoother()</a></code> return the two
-reconstructions, and <code><a href="../reference/aci.html">aci()</a></code> runs the pair and scores every
-time point.</p>
+Here <code>init</code> specifies a Gaussian prior with mean zero and
+variance one at the first observation time, before using the
+observations. <code><a href="../reference/aci_filter.html">aci_filter()</a></code> and <code><a href="../reference/aci_smoother.html">aci_smoother()</a></code>
+return the two reconstructions, and <code><a href="../reference/aci.html">aci()</a></code> runs the pair and
+computes the ACI value at each time point.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">init</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>mean <span class="op">=</span> <span class="fl">0</span>, cov <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">filt</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_filter.html">aci_filter</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">ob</span>, init <span class="op">=</span> <span class="va">init</span><span class="op">)</span></span>
 <span><span class="va">smoo</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_smoother.html">aci_smoother</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">ob</span>, filter <span class="op">=</span> <span class="va">filt</span><span class="op">)</span></span>
 <span><span class="va">res</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci.html">aci</a></span><span class="op">(</span><span class="va">truth</span>, <span class="va">ob</span>, init <span class="op">=</span> <span class="va">init</span><span class="op">)</span></span></code></pre></div>
-<p>Name the prior. Omitting <code>cov</code> falls back to a diffuse
-prior with a warning, and the opening steps of such a run show the prior
-washing out rather than anything causal. The prior and the integration
-step change the number as well as the model does: refine <code>dt</code>
-and compare before reading a value as a property of the system rather
-than of the discretisation.</p>
+<p>Choose the prior explicitly. Omitting <code>cov</code> uses the
+package’s default initial covariance and produces a warning. This choice
+can dominate the opening part of the ACI record. Check sensitivity to
+plausible priors and numerical integration before interpreting the
+result. For measured data, the observation times determine
+<code>dt</code>. <em>The closed-form ACI engine</em> explains how taking
+smaller numerical steps between observations can help, and what errors
+can remain.</p>
 </div>
 <div class="section level2">
 <h2 id="read-the-result">4. Read the result<a class="anchor" aria-label="anchor" href="#read-the-result"></a>
 </h2>
+<p>The filter reconstructs the hidden state at each time using
+observations up to that time. The smoother also uses the later
+observations. The plot below shows the smoother’s reconstructed mean and
+a band of two standard deviations.</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">smoo</span>, truth <span class="op">=</span> <span class="va">dat</span><span class="op">$</span><span class="va">y</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/graphics/legend.html" class="external-link">legend</a></span><span class="op">(</span><span class="st">"topright"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"reconstruction, two standard deviations"</span>, <span class="st">"withheld truth"</span><span class="op">)</span>,</span>
@@ -176,24 +175,64 @@ The smoother’s reconstruction of the hidden path with a band of two
 standard deviations, against the path that was withheld.
 </p>
 </div>
+<p>Compare the reconstruction with the withheld path to assess it on
+this simulation. The band describes the model’s reconstructed
+uncertainty. A close reconstruction and a large ACI value answer
+different questions: the latter measures how much the later observations
+changed that distribution.</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">res</span><span class="op">)</span></span></code></pre></div>
 <div class="figure">
-<img src="vignette-1-intro_files/figure-html/quickstart-metric-1.png" class="r-plt" alt="Line plot of the metric over time with two dashed component curves." width="672"><p class="caption">
+<img src="vignette-1-intro_files/figure-html/quickstart-metric-1.png" class="r-plt" alt="Line plot of the metric over time, with a dashed signal curve and a dotted dispersion curve." width="672"><p class="caption">
 The ACI metric along the record, with its signal and dispersion parts.
 </p>
 </div>
-<p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> reports the peak of the metric and where it
-fell:</p>
+<p>Peaks in this curve mark target times whose reconstruction changed
+most when later observations were included. The signal and dispersion
+curves distinguish changes in the mean from changes in uncertainty. A
+peak is not a significance threshold or an estimate of an intervention
+effect.</p>
+<p><code><a href="https://rdrr.io/r/base/print.html" class="external-link">print()</a></code> reports the largest ACI value across the record
+and its time:</p>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">res</span></span>
 <span><span class="co">#&gt; &lt;aci_result&gt; engine = cgns | peak ACI = 0.9968 at t = 2.77</span></span></code></pre></div>
+<div class="section level3">
+<h3 id="two-reconstructions-and-one-number">Two reconstructions and one number<a class="anchor" aria-label="anchor" href="#two-reconstructions-and-one-number"></a>
+</h3>
+<p>For the conditional Gaussian models supported here, a Gaussian prior
+on the initial hidden state gives two Gaussian reconstructions:</p>
+<ul>
+<li>the <strong>filter</strong> <span class="math inline">p(y_t \mid
+x_{\le t})</span>, using observations through time <span class="math inline">t</span>.</li>
+<li>the <strong>smoother</strong> <span class="math inline">p(y_t \mid
+x_{\le T})</span>, also using the later observations through the end of
+the record, <span class="math inline">T</span>.</li>
+</ul>
+<p>Both describe the same hidden state <span class="math inline">y_t</span>. The later observations can change its
+reconstructed mean as well as its uncertainty. The ACI metric measures
+this change by the relative entropy of the smoother from the filter,</p>
+<p><span class="math display">\mathrm{ACI}(t) =
+D_{\mathrm{KL}}\!\big(p^{\text{smoother}}_t \,\big\|\,
+p^{\text{filter}}_t\big) \ge 0,</span></p>
+<p><span class="math inline">\mathrm{ACI}(t)</span> measures information
+gain at time <span class="math inline">t</span>, in nats, the units
+obtained using natural logarithms. Summing the values over the record
+and multiplying by the time step gives the time integral, in nats times
+model time. It splits into a <strong>signal</strong> part, from
+disagreement between the two means, and a <strong>dispersion</strong>
+part, from disagreement between the two spreads.</p>
+</div>
 </div>
 <div class="section level2">
 <h2 id="the-influence-range">5. The influence range<a class="anchor" aria-label="anchor" href="#the-influence-range"></a>
 </h2>
-<p>For how long does <span class="math inline">y</span> influence <span class="math inline">x_1</span>? <code><a href="../reference/aci_range.html">aci_range()</a></code> answers per
-anchor time:</p>
+<p>For how long does <span class="math inline">y_t</span> influence the
+future of <span class="math inline">x_1</span>? <code><a href="../reference/aci_range.html">aci_range()</a></code>
+answers for selected target times <span class="math inline">t</span>,
+called anchors in the package. The <code>anchors</code> argument takes
+observation indices. Here it selects every 25th observation time,
+starting with the first:</p>
 <div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">fc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/aci_range.html">aci_range</a></span><span class="op">(</span><span class="va">res</span>, anchors <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq</a></span><span class="op">(</span><span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">ob</span><span class="op">$</span><span class="va">t</span><span class="op">)</span>, by <span class="op">=</span> <span class="fl">25L</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning in .forward_cir_compiled(bundle, filter = x$paths$filter, init =</span></span>
@@ -214,14 +253,20 @@ anchor time:</p>
 The forward causal influence range at the reported anchor times.
 </p>
 </div>
-<p>Each row is one anchor time <code>t</code>. <code>tau</code> is the
-range in the model’s time units and <code>M</code> is the peak
-finite-lag divergence there. <code>anchors</code> chooses which anchor
-times are reported, and only those rows are formed, which matters
-because forming every row of a long record is quadratic work.</p>
-<p>An anchor whose peak divergence is too small to divide by is masked
-rather than reported as an inflated length, and the warning above says
-how many. <code>status</code> carries that reading and three others:</p>
+<p>Each row concerns the hidden state at one anchor time <code>t</code>.
+A lag is the elapsed time after that anchor. At each lag, the package
+compares the reconstruction using observations through that later time
+with the one using the complete record. <code>M</code> is the largest of
+these divergences, in nats. <code>tau</code> is the forward range in the
+model’s time units, averaged over divergence thresholds from zero to
+<code>M</code>. Section 3 of <em>The closed-form ACI engine</em>
+explains how those durations are counted. Only the requested rows are
+computed, which saves work when the observation record is long.</p>
+<p>By default, <code>tau</code> is reported as <code>NA</code> when
+<code>M</code> is below the minimum strength threshold set by
+<code>min_M</code>. The warning counts the affected rows. The
+<code>status</code> column flags small divergences and other limits on
+interpreting a range:</p>
 <div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">fc</span><span class="op">$</span><span class="va">status</span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -232,23 +277,38 @@ flags possible sensitivity of the range to the end of the observation
 record. It does not establish a lower bound for the range computed from
 a longer record. <em>The closed-form ACI engine</em> gives the full
 status vocabulary and the conventions each number is computed under.</p>
+<p>Read <code>tau</code> together with <code>M</code> and
+<code>status</code>: a long duration can accompany a small information
+update. The <a href="vignette-2-advanced.html#forward-range">range
+guide</a> covers chosen divergence thresholds and <code>NA</code> or
+flagged ranges.</p>
 </div>
 <div class="section level2">
-<h2 id="scope-of-this-release">6. Scope of this release<a class="anchor" aria-label="anchor" href="#scope-of-this-release"></a>
+<h2 id="scope-and-further-examples">6. Scope and further examples<a class="anchor" aria-label="anchor" href="#scope-and-further-examples"></a>
 </h2>
-<p>What is here is the closed-form engine: models in the conditional
-Gaussian nonlinear system (CGNS) class, for which the filter, the
-smoother and the metric have closed-form continuous-time solutions that
-the package integrates on the observation grid, and the forward
-influence range. Learning the dynamics from data, the backward range,
-significance testing and the ensemble engine for systems outside the
-class are not in this release.</p>
-<p><em>The closed-form ACI engine</em>
-(<code><a href="../articles/vignette-2-advanced.html">vignette("vignette-2-advanced")</a></code>) documents the machinery
-and its arguments. <em>Reproducing the reference MATLAB codebase</em>
-(<code><a href="../articles/vignette-3-matlab.html">vignette("vignette-3-matlab")</a></code>) states which numbers of the
-authors’ implementation this package reproduces, and under which
-conventions. <code><a href="../reference/aci_references.html">?aci_references</a></code> lists the sources.</p>
+<p>This release provides the closed-form engine for models in the
+conditional Gaussian nonlinear system (CGNS) class. It numerically
+integrates the filter and smoother equations on the observation grid,
+computes ACI from the resulting Gaussian distributions, and calculates
+the forward influence range. Learning the dynamics from data, the
+backward range, significance testing and the ensemble engine for systems
+outside the class are not in this release.</p>
+<ul>
+<li>
+<a href="vignette-2-advanced.html">The closed-form ACI engine</a>
+covers model construction, numerical settings and conditional
+questions.</li>
+<li>
+<a href="vignette-3-matlab.html">Reproducing the reference MATLAB
+codebase</a> documents comparisons with the authors’ reference
+implementation.</li>
+<li>
+<code><a href="../reference/aci.html">?aci</a></code>, <code><a href="../reference/aci_range.html">?aci_range</a></code> and
+<code><a href="../reference/aci_references.html">?aci_references</a></code> document arguments, returned fields and
+sources. The guides are also available through
+<code><a href="../articles/vignette-2-advanced.html">vignette("vignette-2-advanced")</a></code> and
+<code><a href="../articles/vignette-3-matlab.html">vignette("vignette-3-matlab")</a></code>.</li>
+</ul>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
