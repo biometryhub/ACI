@@ -60,7 +60,7 @@ adjustment. This changes the computed uncertainty and does not establish
 accuracy. A large ACI value after an adjustment is not by itself evidence
 of a strong influence.
 The observation-noise Gram \code{gxx} is the covariance per unit time of the
-process noise in the observed dynamics, \verb{Sx1 %*% t(Sx1) + Sx2 %*% t(Sx2)}.
+process noise in the observed dynamics, \code{Sx1 \%*\% t(Sx1) + Sx2 \%*\% t(Sx2)}.
 It is not additional sensor-error covariance. A reciprocal condition
 number below
 1e-12 at an interval start raises \code{aci_error_gram_path}, a subclass of
