@@ -62,9 +62,9 @@ coarse_scalar <- function() {
        init = list(mean = 2, cov = matrix(0.1, 1, 1)))
 }
 
-## The three-hidden-state ENSO partition under its automatic prior, which is
-## about 380x too wide on two of its three components. This is the record the
-## policy exists to make visible: it floors twice and scores about 6e21.
+## The ENSO partition with u, hW and tau hidden uses one automatic initial
+## variance for all three variables, despite their different reference scales.
+## This record requires two covariance adjustments and scores about 6e21.
 enso_record <- function() {
   m <- aci_enso_model(hidden = c("u", "hW", "tau"))
   ob <- as_obs(simulate(m, seed = 12, t_end = 4, dt = 0.005, burn_in = 0))

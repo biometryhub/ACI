@@ -23,30 +23,36 @@ them as known forcing.}
 channels \code{x_A}. Supply this or \code{given}, not both.}
 
 \item{first_step}{Either \code{"uniform"}, which masks the observation precision
-at every step, or \code{"matlab"}, which leaves the first slice unmasked as the
+at every step, or \code{"matlab"}, which leaves the first matrix unmasked as the
 reference scripts do. \code{"matlab"} requires \code{method = "mask"}.}
 }
 \value{
 An object of class \code{aci_conditional_spec}.
 }
 \description{
-Describes which observed channels carry the causal question and which are
-conditioned out of it, and by which method. \code{aci_conditional()} describes
-conditional ACI masking; \code{\link[=aci_conditional_reduce]{aci_conditional_reduce()}} is the model reduction
-\code{method = "reduce"} asks for.
+Specifies which observed channels are the target of the causal question
+and which are treated as known conditioning information. Pass the returned
+specification as \code{conditional} to the assimilation functions. \code{"mask"}
+changes the observation weights. \code{"reduce"} requests the model reduction
+described in \code{\link[=aci_conditional_reduce]{aci_conditional_reduce()}}.
 }
-\section{Estimand}{
+\section{Causal question and methods}{
 Split the observed process into target and conditioning channels,
-\verb{x = (x_A, x_B)}, with hidden process \code{y}. Conditional ACI is the estimand
-\code{y(t) -> x_A | x_B}: only the target channels \code{x_A} transfer information
-into the hidden posterior, and the conditioning channels \code{x_B} are
-conditioned upon rather than assimilated. \code{"mask"} realises it by giving
-the \code{x_B} innovations zero weight in the filter gain, the Riccati term and
-the online-smoother gain, through an observation-precision matrix supported
-only on the \code{A} block; \code{"reduce"} realises it by rewriting the
-model so \code{x_B} enters as a known time series (prescribed forcing). The two
-coincide when the \code{A}-\code{B} noise cross-block vanishes, which the reduction
-checks along the whole path.
+\verb{x = (x_A, x_B)}, with hidden process \code{y}. The causal quantity, or estimand,
+is \code{y(t) -> x_A | x_B}: the influence of \code{y(t)} on \code{x_A} with \code{x_B}
+accounted for. Both methods retain the observed values of \code{x_B} in the
+model coefficients. \code{"mask"} gives their innovations zero weight in the
+state updates. An innovation is the observed change minus the change
+predicted by the model. \code{"reduce"} instead rewrites the equations so that
+\code{x_B} enters as known time series, leaving only \code{x_A} in the observed block.
+
+Reduction requires zero process-noise cross-covariance between \code{x_A} and
+\code{x_B}. The package checks this along the whole observed path. This
+restriction alone does not establish equivalence with masking. A sufficient
+case for equal update equations is mutually uncorrelated noise in the
+observed variables, no correlation of that noise with the hidden noise,
+and \code{first_step = "uniform"}. Numerical rounding can still differ between
+the two implementations.
 
 \code{target} names \code{x_A} directly, which is how the reference scripts write the
 question (\verb{h_W(t) -> T_C | (u, T_E, tau, I)},
@@ -54,18 +60,19 @@ question (\verb{h_W(t) -> T_C | (u, T_E, tau, I)},
 \code{x_B}. Supply exactly one; the other side is derived.
 }
 
-\section{First-slice convention}{
-The reference scripts fill the first slice of the observation-precision
-array with the full Gram inverse before the target-only overwrite, and mask
-only the later slices
+\section{First-update convention}{
+Observation precision matrices determine which observed channels update
+the hidden-state estimate. They are formed from the inverse covariance per
+unit time of the process noise in the observed dynamics. The reference
+scripts leave the first matrix unmasked and mask only later matrices
 (\code{ENSO_model_cond_ACI_h_W_unobs.m:1197} against \verb{:1250}). \code{first_step}
-selects between masking every slice, \code{"uniform"}, and reproducing that
-asymmetry, \code{"matlab"}. It is not a round-off-level choice: on a 4001-point
+selects between masking every update, \code{"uniform"}, and leaving the first
+unmasked, \code{"matlab"}. This can affect more than numerical rounding: on a 4001-point
 ENSO path with \code{h_W} hidden and \code{T_C} the target it moves the step-2 filter
 mean by 0.108 and the peak ACI by 0.574, and the difference decays through
-the record rather than vanishing. It is inert wherever the mask itself is
-inert. \code{"matlab"} applies only to \code{"mask"}, which is where a masked
-precision path exists.
+the record instead of vanishing. If applying the mask has no effect on the
+updates, changing when it is first applied also has no effect.
+\code{"matlab"} applies only to \code{method = "mask"}.
 }
 
 \examples{

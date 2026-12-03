@@ -19,21 +19,31 @@ aci_metric_pair(mu_p, R_p, mu_q, R_q, decompose = TRUE)
 the total.}
 }
 \value{
-A named numeric vector with the \code{total} and, when \code{decompose} is
-\code{TRUE}, the \code{signal} and \code{dispersion} parts.
+With \code{decompose = TRUE}, a named numeric vector with \code{total},
+\code{signal} and \code{dispersion}. Otherwise returns the total as one number. All values
+are in nats (natural logarithms).
 }
 \description{
 Relative entropy of one multivariate Gaussian from another, optionally split
-into its signal and dispersion parts.
+into its signal (difference in means) and dispersion (difference in
+covariances) parts. The orientation is the first distribution, \code{p}, relative
+to the second, \code{q}.
 }
 \details{
-Public KL values never apply a covariance ridge; callers wanting
-regularisation opt in explicitly with \code{\link[=spd_floor]{spd_floor()}}. andreou2026cir
+For ACI, supply the smoother as \code{p} and the filter as \code{q}. Their means and
+covariances must describe the same hidden variables in the same order and
+at the same time, under the same model, initial distribution and observation
+record. Comparing arbitrary Gaussian distributions computes relative entropy
+but does not establish an ACI interpretation.
+
+Both covariance matrices must be symmetric and positive definite. The
+function stops on invalid input without automatically changing it. Callers
+can explicitly adjust a covariance with \code{\link[=spd_floor]{spd_floor()}}, but the score then
+describes the adjusted distributions. andreou2026cir
 (Section 2.2, closing paragraph) states that regularization is expected
-only in the degenerate limit, which is the published basis for this
-function's strictness. The state recursions are strict by default too, and
-regularise only when a call asks for it with \code{regularize = "floor"}; see
-\code{\link[=aci_filter]{aci_filter()}}.
+only in the degenerate limit. The assimilation functions also stop on
+invalid covariances by default. \code{regularize = "floor"} allows adjustments
+during those calculations. See \code{\link[=aci_filter]{aci_filter()}}.
 
 The dispersion part is \code{O(delta^2)} in \code{delta = R_p / R_q - 1}, and this
 function evaluates it in the trace and log-difference form

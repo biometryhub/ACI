@@ -103,8 +103,8 @@ VERB <- if( identical(PRODUCER, "aci") ) {
 gg <- function(nm) get(VERB[[nm]], envir = P)
 
 ## Argument-name mapping 1: the simulation horizon.  acir's
-## simulate.stochastic_model() takes t_end and accepts a deprecated T until
-## 0.2.0; aci 0.0.30 takes T (R/model_classes.R:601-603).  Naming the horizon
+## simulate.stochastic_model() takes t_end and still accepts a deprecated T.
+## The aci 0.0.30 function takes T (R/model_classes.R:601-603). Naming the horizon
 ## through this constant keeps the acir branch off the deprecated spelling
 ## while leaving the pinned generator settings unchanged.
 HORIZON <- if( identical(PRODUCER, "aci") ) "T" else "t_end"
@@ -207,8 +207,8 @@ invariants <- function(b) {
               coefficient_slices = b$N1))
 }
 
-## Per-series full-record summary. Closes the gap left by sampling: a defect
-## at any of the 3800 unsampled steps moves at least one of these.
+## Per-series summary of the full record. It detects changes to the recorded
+## reductions, but a rearrangement among unsampled steps can leave them unchanged.
 summarise <- function(part, d) {
   nm <- setdiff(names(d), "t")
   do.call(rbind, lapply(nm, function(k) data.frame(
@@ -233,10 +233,9 @@ verify <- function(df, name) {
 ## Round-trip proof for the output series. The C3 outputs files interleave the
 ## aciR arm, so their bytes cannot be rebuilt here. Instead push the freshly
 ## computed doubles through the SAME write.csv formatting C3 used, read them
-## back, and require bit-for-bit equality with the C3 columns. Equality proves
-## the regenerated doubles agree with C3's to the 15 significant digits the
-## file preserves; any residual in-memory difference is the file's
-## quantisation, not a computation difference.
+## back, and require bit-for-bit equality with the C3 columns. Equality establishes
+## agreement at the precision retained by the CSV, not equality of the original
+## in-memory values or the absence of a smaller computation difference.
 roundtrip <- function(regen, c3file, cmp, tag) {
   if( !nzchar(C3) ) { cat(sprintf("  roundtrip %-14s SKIPPED\n", tag)); return(NA) }
   o3 <- utils::read.csv(file.path(C3, c3file))

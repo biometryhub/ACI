@@ -1,5 +1,5 @@
 ################################################################################
-## aci-online-smoother.R - compiled Theorem-3 smoother and lag-table execution
+## aci-online-smoother.R - compiled Theorem-3 smoother and lag table execution
 ################################################################################
 
 
@@ -7,7 +7,7 @@
 #'
 #' These are the leading-order expressions of andreou2026smoother eqs. (3.5),
 #' (3.6) and (3.8): terms of order `dt^2` are dropped, so the composed update
-#' approximates the continuous-time conditional distribution rather than
+#' approximates the continuous-time conditional distribution instead of
 #' exactly conditioning the Euler-sampled record.
 #'
 #' @param bundle A validated `compiled_cgns` object.
@@ -206,9 +206,11 @@
 #' Slides a window of exactly `L` intervals across the record with a two-stack
 #' aggregation queue, so the cost is O(N) range compositions whatever the lag.
 #'
-#' Each anchor's accumulated covariance goes through the covariance policy:
-#' it stops, or is floored and recorded, when it is not positive definite.
-#' A sum of increments that each passed the policy can still fail it.
+#' Each anchor's accumulated covariance is checked for positive definiteness.
+#' A failure stops the calculation under `regularize = "none"`. Under
+#' `"floor"` a finite covariance is adjusted and the adjustment is recorded.
+#' The accumulated covariance can fail this check even when the individual
+#' updates passed.
 #'
 #' @param bundle A compiled CGNS bundle.
 #' @param filt The forward filter path.
@@ -409,7 +411,7 @@
 #' Compiled row recursion behind a lag table (internal)
 #'
 #' Its indexing, KL orientation, adaptive freeze rule, retained-cell
-#' representation and covariance flooring preserve the established route.
+#' representation and covariance adjustments preserve the established route.
 #'
 #' @param bundle A compiled CGNS bundle.
 #' @param filt The forward filter path.
@@ -618,9 +620,9 @@
 
 #' Assemble a lag table entirely from a compiled CGNS bundle (internal)
 #'
-#' Public routing remains unchanged. This function provides the complete private
-#' integration seam, including supplied-path validation, Theorem-3 reference
-#' policy, warnings and the established `lag_table` result structure.
+#' Validates supplied paths, computes the Theorem 3 reference smoother, and
+#' forms the divergence rows. It assembles the `lag_table` result with its
+#' storage settings, warnings and covariance-adjustment history.
 #'
 #' @param bundle A compiled CGNS bundle.
 #' @param mode Either `"forward"` or `"full"`.

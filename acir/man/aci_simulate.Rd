@@ -17,11 +17,7 @@ Whatever the method returns: an \code{aci_sim} object, or a list of
 them when \code{nsim} exceeds one.
 }
 \description{
-The named verb for the package's \code{\link[=simulate.stochastic_model]{simulate.stochastic_model()}} method. It
-exists so that the public surface reads as one family of \verb{aci_*} verbs. It
-is the same call, with the same arguments and the same draws, and the S3
-method stays registered on the \code{stats::simulate()} generic, so
-\code{simulate(model)} keeps working.
+Simulates paths by calling \code{simulate(object, ...)} on the supplied model.
 }
 \examples{
 m <- aci_dyad_model()

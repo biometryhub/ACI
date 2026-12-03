@@ -223,17 +223,22 @@ print.stochastic_model <- function(x, ...) {
 
 #' Conditional-Gaussian nonlinear system
 #'
-#' Constructs a conditional-Gaussian nonlinear system, in which the observed
-#' drift is affine in the hidden state and the hidden drift is linear in it, so
-#' that the conditional statistics of the hidden component are Gaussian in
-#' closed form. The noise is described by up to two shared Wiener channels, so
-#' that correlated observation and signal noise can be represented.
+#' Constructs a conditional-Gaussian nonlinear system. The hidden state `y`
+#' contains the candidate causes reconstructed from the observed process `x`.
+#' Both drifts, the deterministic rates of change, are affine in `y`: they
+#' have the form `L %*% y + f`, linear in `y` plus a term independent of it.
+#' The diffusion matrices set the amplitudes and correlations of process noise
+#' and must not depend on `y`. With a Gaussian initial prior, which specifies
+#' the hidden state's initial mean and uncertainty, the filter and smoother
+#' distributions are Gaussian conditional on the observed path. Two independent
+#' Wiener processes (Brownian motion) may each drive both `x` and `y`, allowing
+#' correlated process noise between them.
 #'
 #' @param Lx Function of `(t, x)` giving the coupling of the hidden state into
 #'   the observed drift, a `k` by `l` matrix.
 #' @param fx Function of `(t, x)` giving the remaining observed drift.
-#' @param Ly Function of `(t, x)` giving the hidden self-drift, an `l` by `l`
-#'   matrix.
+#' @param Ly Function of `(t, x)` giving the coefficient multiplying `y` in
+#'   its own drift, an `l` by `l` matrix.
 #' @param fy Function of `(t, x)` giving the remaining hidden drift.
 #' @param Sx1 Function of `(t, x)` giving the observed diffusion on the first
 #'   Wiener channel.
@@ -256,6 +261,12 @@ print.stochastic_model <- function(x, ...) {
 #'   mutable state inside a coefficient function is outside the model contract.
 #'   Closed-form execution may realise each coefficient once on the observation
 #'   grid and reuse that realised path.
+#'
+#'   The observed process-noise covariance per unit time is
+#'   `Sx1 %*% t(Sx1) + Sx2 %*% t(Sx2)`, with the blocks evaluated at `(t, x)`.
+#'   This product is called the observation-noise Gram matrix in diagnostics.
+#'   It describes process noise, not independent sensor error. The package
+#'   checks its relative conditioning before assimilation. See [aci_filter()].
 #'
 #'   Do not assign into an existing model, as in `m$Lx <- ...`. No warning or
 #'   error is given, and an assigned drift coefficient (`Lx`, `fx`, `Ly` or
@@ -324,7 +335,7 @@ aci_model <- function(Lx, fx, Ly, fy, Sx1, Sx2 = NULL, Sy1 = NULL, Sy2,
   obj <- list(Lx = Lx, fx = fx, Ly = Ly, fy = fy,
               Sx1 = Sx1, Sx2 = Sx2, Sy1 = Sy1, Sy2 = Sy2,
               k = k, l = l, name = name %||% "cgns_model", meta = meta)
-  # derived parent drifts so every CGNS runs on the ensemble engine (SPEC-05 s2.2)
+  # Full-state drifts used by the shared simulation interface.
   obj$f <- function(t, x, y) drop(fx(t, x) + as.matrix(Lx(t, x)) %*% y)
   obj$g <- function(t, x, y) drop(fy(t, x) + as.matrix(Ly(t, x)) %*% y)
   obj$Sx <- function(t, x) cbind(as.matrix(Sx1(t, x)), as.matrix(obj$Sx2(t, x)))
@@ -394,9 +405,9 @@ eval_coefs <- function(m, t, x) {
 
 #' Validate a conditional-Gaussian model (internal)
 #'
-#' Probes the coefficient functions, checks that the observed drift is affine
-#' and the hidden drift linear in the hidden state, and records whether the
-#' realised coefficients carry a non-zero noise cross-covariance.
+#' Probes the coefficient functions for dimension and affinity violations in
+#' both drifts, and records whether the evaluated coefficients carry non-zero
+#' noise cross-covariance. Finite probes do not prove the contract everywhere.
 #'
 #' @param m A `cgns_model` object.
 #' @param n_probe Number of probe evaluations used to check the contract.
@@ -460,13 +471,16 @@ validate_cgns <- function(m, n_probe = 5) {
 
 #' Conditionally linear model from constant coefficients
 #'
-#' Convenience constructor for a conditional-Gaussian system whose coupling and
-#' self-drift are constant, supplied either as scalars or as full coefficient
-#' matrices.
+#' Convenience constructor with constant matrices multiplying the hidden state
+#' in the observed and hidden drifts. They can be supplied as scalars where
+#' their matrix shape is unambiguous. The remaining drift terms, `fx` and `fy`,
+#' may still depend on time and the observed state. See [aci_model()] for the
+#' conditional-Gaussian model and its noise assumptions.
 #'
 #' @param lambda_x Coupling of the hidden state into the observed drift; a
 #'   finite scalar or a `k` by `l` matrix.
-#' @param lambda_y Hidden self-drift; a finite scalar or an `l` by `l` matrix.
+#' @param lambda_y Coefficient multiplying the hidden state in its own drift,
+#'   a finite scalar or an `l` by `l` matrix.
 #' @param fx Function of `(t, x)` giving the remaining observed drift, or a
 #'   finite constant of length 1 or `k`.
 #' @param fy Function of `(t, x)` giving the remaining hidden drift, or a
@@ -528,13 +542,17 @@ aci_linear_model <- function(lambda_x, lambda_y, fx, fy,
 }
 
 
-#' CGNS model from an affine-in-hidden drift pair
+#' CGNS model from drifts affine in the hidden state
 #'
-#' Recovers the conditional-Gaussian coefficients from drift functions written
-#' in terms of the full state, by exact affine differencing. The supplied
-#' functions are checked before they are replaced by the reconstructed
-#' representation, so a drift that is not affine in the hidden state is
-#' rejected rather than silently linearised.
+#' Constructs a conditional-Gaussian model from the full observed and hidden
+#' drift functions. At each time and observed state, both drifts must be affine
+#' in the hidden state `y`: a linear function of `y` plus a constant.
+#'
+#' @details
+#' The function checks this form at several input values and stops with an
+#' error if a check fails. The drifts must have this form throughout the model,
+#' including at inputs not checked by the function. See [aci_model()] for the
+#' state variables and noise assumptions.
 #'
 #' @param f_full Function of `(t, x, y)` giving the full observed drift.
 #' @param g_full Function of `(t, x, y)` giving the full hidden drift.
@@ -626,9 +644,10 @@ aci_model_from_affine <- function(f_full, g_full, Sx, Sy_hidden, k, l,
 
 #' Simulate a stochastic or conditional-Gaussian model
 #'
-#' Generates truth-twin realisations by Euler-Maruyama integration, optionally
-#' retaining the hidden path and the driving Wiener increments so that a later
-#' ensemble smoother can reuse them.
+#' Generates observed and hidden trajectories by Euler-Maruyama integration.
+#' The hidden path can be retained for comparison with a reconstruction, and
+#' the driving Wiener increments can be retained for inspection. This release
+#' does not provide an ensemble smoother.
 #'
 #' @param object A `stochastic_model` or `cgns_model` object.
 #' @param nsim Positive whole number of realisations to generate.
@@ -725,11 +744,7 @@ simulate.cgns_model <- simulate.stochastic_model
 
 #' Simulate a path from a model
 #'
-#' The named verb for the package's [simulate.stochastic_model()] method. It
-#' exists so that the public surface reads as one family of `aci_*` verbs. It
-#' is the same call, with the same arguments and the same draws, and the S3
-#' method stays registered on the `stats::simulate()` generic, so
-#' `simulate(model)` keeps working.
+#' Simulates paths by calling `simulate(object, ...)` on the supplied model.
 #'
 #' @param object A `stochastic_model` or `cgns_model` object.
 #' @param ... Passed to the `simulate()` method: `nsim`, `seed`, `t_end`, `dt`,

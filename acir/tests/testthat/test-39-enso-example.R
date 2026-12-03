@@ -1,11 +1,12 @@
 # Documented ENSO startup example --------------------------------------------
 #
-# The @examples block of aci_enso_model() is the only worked configuration in
-# the package for a multi-state hidden partition, so its numbers are pinned
+# The @examples block of aci_enso_model() gives a worked configuration with
+# several hidden variables, whose documented numbers are checked
 # here.  The record is aci_enso_model(hidden = c("u", "hW", "tau")) simulated
-# at seed 12, t_end 4, dt 0.005, burn_in 0, and the prior is the componentwise
-# Ornstein-Uhlenbeck stationary scale gyy_ii / (2 |Ly_ii|) read off the model's
-# own coefficients at the first observation.  These values are tied to that
+# at seed 12, t_end 4, dt 0.005, burn_in 0. Each initial variance uses the
+# Ornstein-Uhlenbeck reference scale gyy_ii / (2 |Ly_ii|) from the first
+# observation. These do not form the joint stationary covariance of the
+# coupled model. These values are tied to that
 # seed/horizon/step and to the aci_code coefficient preset; if the preset is
 # revised this file is the tripwire and the help text has to be re-measured.
 

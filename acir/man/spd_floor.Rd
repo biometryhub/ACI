@@ -2,22 +2,24 @@
 % Please edit documentation in R/aci-utils.R
 \name{spd_floor}
 \alias{spd_floor}
-\title{Project to SPD by eigenvalue flooring (used after Euler covariance updates)}
+\title{Adjust a matrix to be positive definite}
 \usage{
 spd_floor(R, eps = 1e-12)
 }
 \arguments{
 \item{R}{Symmetric matrix.}
 
-\item{eps}{Minimum eigenvalue.}
+\item{eps}{Positive multiplier in the eigenvalue threshold.}
 }
 \value{
 A symmetric positive-definite matrix of the same dimension as \code{R}.
 }
 \description{
-Returns the matrix unchanged when it already admits a Cholesky factor, and
-otherwise floors its eigenvalues at a small positive multiple of the largest
-absolute eigenvalue before reassembling it.
+Symmetrises \code{R} and returns that matrix unchanged if its Cholesky
+factorisation succeeds. Otherwise, computes its eigenvalues, raises any
+below \code{max(eps * max(abs(eigenvalues), 1e-300), 1e-300)} to that threshold,
+and reconstructs the matrix. This covariance adjustment changes the
+numerical result. It does not establish the accuracy of a covariance update.
 }
 \examples{
 spd_floor(matrix(c(1, 2, 2, 1), 2, 2))

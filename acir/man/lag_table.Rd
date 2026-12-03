@@ -2,7 +2,7 @@
 % Please edit documentation in R/aci-assimilation.R
 \name{lag_table}
 \alias{lag_table}
-\title{Finite-lag divergence table}
+\title{Divergences across observation lags}
 \usage{
 lag_table(
   model,
@@ -26,58 +26,78 @@ lag_table(
 
 \item{obs}{An observed trajectory, or anything \code{\link[=as_obs]{as_obs()}} accepts.}
 
-\item{mode}{Either \code{"forward"} or \code{"full"}, selecting which cells are
-retained.}
+\item{mode}{\code{"forward"} allows adaptive truncation. \code{"full"} retains every
+row through the end of the record, ignores \code{tol} and \code{window}, and
+requires \code{max_lag = Inf}.}
 
-\item{tol}{Non-negative tolerance below which a row is frozen by the
-adaptive storage rule; 0 turns freezing off.}
+\item{tol}{Non-negative threshold for the current divergence plus a
+heuristic estimate of the remaining tail. Once the test passes for
+\code{window} consecutive eligible steps, no more cells are retained in that
+row. Zero disables this rule, but does not remove a finite \code{max_lag} cap.}
 
-\item{window}{Number of consecutive steps a row must stay below \code{tol} before
-it is frozen.}
+\item{window}{Positive whole number of consecutive eligible steps required by
+the \code{tol} rule.}
 
-\item{max_lag}{Maximum positive lag retained, or \code{Inf} for no cap.}
+\item{max_lag}{Maximum positive lag retained, in observation steps: a
+positive whole number, or \code{Inf} for no cap.}
 
-\item{filter}{Optional precomputed filter path.}
+\item{filter}{Optional precomputed filter path from the same model,
+observations, prior and conditional specification. A filter using an
+implicit stepper or more than one step per interval is recomputed with a
+warning, using its stored prior.}
 
-\item{smoother}{Optional precomputed smoother path.}
+\item{smoother}{Optional precomputed complete smoother path from the same
+calculation. A backward-equation smoother is recomputed using Theorem 3,
+with a warning. An \code{aci_online()} path is not accepted here. Its kind is
+\code{"online"}, including when \code{lag = Inf}.}
 
 \item{conditional}{Optional \code{aci_conditional_spec}; see \code{\link[=aci_conditional]{aci_conditional()}}.}
 
-\item{init}{Optional list with the initial hidden \code{mean} and \code{cov}. Any
-other entry is an error, except \code{source}, which a stored \code{meta$init}
-carries.}
+\item{init}{Initial Gaussian prior at the first observation time, supplied
+as a list with mean vector \code{mean} and covariance matrix \code{cov}. See
+\code{\link[=aci_filter]{aci_filter()}}. If \code{filter} is supplied, its stored prior is used and any
+explicit \code{init} must agree with it. Other entries are errors, except
+\code{source}, which is carried by a stored \code{meta$init}.}
 
 \item{stepper}{Must be \code{"explicit"}; any other value raises
 \code{aci_error_stepper}.}
 
 \item{nsub}{Must be 1; any other value raises \code{aci_error_stepper}.}
 
-\item{regularize}{Covariance policy for this call; see \code{\link[=aci_filter]{aci_filter()}}. One
-record covers the filter, the Theorem 3 reference smoother and every
-relative-entropy denominator the table forms, and is returned in
-\code{meta$regularization}; a call in which a floor fires also raises one
-\code{aci_warn_regularized}. A supplied \code{filter} that took a floor adds its
-events to that record, which then reads policy \code{"floor"}, and the call
-warns. \code{\link[=aci]{aci()}} and \code{\link[=aci_range]{aci_range()}} carry a table's record and do not warn
-again. Flooring changes the numerical covariance so that
-the recursion can continue; it establishes nothing about the accuracy of
-the divergences the table stores or of anything reduced from them.}
+\item{regularize}{Covariance adjustment setting. See \code{\link[=aci_filter]{aci_filter()}}. One
+\code{meta$regularization} record covers the filter, reference smoother and
+covariance matrices used in the divergence calculations. If a supplied
+filter carries earlier adjustments, they are included and the combined
+record has \code{policy = "floor"}, even when this call permits no new
+adjustments. New or inherited adjustments raise one
+\code{aci_warn_regularized}. Reusing the finished table in \code{\link[=aci]{aci()}} or
+\code{\link[=aci_range]{aci_range()}} carries its record without repeating this warning.
+Covariance adjustments do not establish the accuracy of the divergences
+or the ranges calculated from them.}
 
 \item{...}{Must be empty; unused arguments are an error.}
 }
 \value{
-An object of class \code{lag_table}.
+An object of class \code{lag_table}, with times \code{t}, observation step
+\code{dt}, retained divergence \code{rows}, and maximum retained lag \code{L} in
+observation steps for each row. \code{diag} contains the lag-zero divergences.
+\code{tailbnd} contains heuristic tail estimates, not certified error bounds.
+Use \code{\link[=lt_diag]{lt_diag()}}, \code{\link[=lt_row]{lt_row()}} and \code{\link[=lt_tail_bound]{lt_tail_bound()}} to read these values.
 }
 \description{
-Builds the table of finite-lag divergences consumed by the causal
-influence range estimators. A lag table uses the complete online Theorem 3
-smoother as its reference. That reference costs O(N) time-point work; table
+Builds the lag table used to calculate causal influence ranges. Each row
+holds one hidden-state time fixed and compares its reconstruction using
+the complete record with reconstructions using observations through later
+cutoffs. The entries are the relative entropy of the complete-record
+distribution from the distribution using observations through each cutoff.
+The reference is the complete online Theorem 3 smoother. Its calculation
+costs O(N) work for N observation intervals. Table
 construction then costs work proportional to the retained lag cells, with
 O(N^2) cells for a full table in the worst case.
 }
 \details{
-The reference inherits the range of that scheme. The section on it in
-\code{\link[=aci_online]{aci_online()}} describes the \code{aci_warn_leading_order} warning.
+The reference uses the numerical approximation described in \code{\link[=aci_online]{aci_online()}},
+including its limitations and the \code{aci_warn_leading_order} diagnostic.
 }
 \examples{
 m <- aci_dyad_model()

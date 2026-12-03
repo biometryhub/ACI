@@ -4,22 +4,23 @@
 \alias{causal_metrics}
 \title{Assimilative causal metrics and influence ranges}
 \description{
-Every quantity on this page is conditional on the supplied model, prior and
-observed record. The model supplies the likelihood and is not estimated
-from the record, so a positive value is influence under the dynamics that
-were supplied: it is not an empirically identified causal effect, an
-intervention effect or a significance statement. Gaussian relative entropy
-is oriented as smoother relative to filter, and its per-time value is a
-pointwise information gain in nats; summed over the record with the step it
-is a time-integrated value in nats times model time. The value carries the
-prior and the integration step as well as the model; \code{\link[=aci]{aci()}} gives the
-structurally independent null's return at two steps and at a step coarse
-against the prior, each with the prior variance, horizon, scheme and
-regularization status it was measured under. A normal \code{aci()} call
-uses the supplied-code backward-ODE headline smoother, including its
-correlated-noise correction, independently of \code{keep}. \code{lag_table()} and
-\code{aci(table = ...)} instead use the complete online Theorem 3 smoother;
-their finite-grid diagonal can therefore differ from headline ACI.
+ACI compares two reconstructions of the same hidden state: the filter uses
+observations through that time, and the smoother also uses the later record.
+The comparison is conditional on the supplied model and prior. The prior
+specifies initial uncertainty before assimilation, and the model supplies
+the likelihood without being estimated from the record. Relative entropy
+is oriented as smoother relative to filter. At each time its value is in
+nats, the information units obtained using natural logarithms. Summing the
+values and multiplying by the time step gives an integrated value in nats
+times model time. This is influence under the supplied assumptions, not an
+empirically identified causal effect, intervention effect or significance
+statement. Numerical error can also produce a positive computed value.
+\code{\link[=aci]{aci()}} documents examples with independent observed and hidden processes,
+including positive results without any covariance correction.
+By default, \code{aci()} uses \code{\link[=aci_smoother]{aci_smoother()}}, which numerically integrates the
+backward smoothing equations, independently of \code{keep}. \code{lag_table()} and
+\code{aci(table = ...)} use the online Theorem 3 smoother with the complete
+record. Their values at lag zero can therefore differ from default ACI.
 \code{aci_range()} summarizes the duration of influence on the discrete time
 grid. A finite adaptive table is labelled \code{objective_on_truncated_table};
 its \code{tail_bound} field is a heuristic tail estimate and must not be

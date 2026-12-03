@@ -8,10 +8,11 @@
 #' @param bundle A compiled CGNS bundle.
 #' @param filter A compatible explicit single-step filter.
 #' @param from First interval index needed. An anchor row only ever reads
-#'   primitives at or after its own index, so a windowed reduction skips the
-#'   intervals before its earliest anchor.
+#'   primitives at or after its own index. A calculation over selected anchors
+#'   therefore skips the intervals before its earliest anchor.
 #' @param rec Covariance-policy recorder from `.aci_reg_new()`.
-#' @returns Per-interval affine updates and conservative suffix estimates.
+#' @returns Per-interval affine updates and heuristic estimates for later
+#'   intervals.
 #' @noRd
 .compiled_forward_primitives <- function(bundle, filter, from = 1L,
                                          rec = .aci_reg_for(NULL, bundle$t)) {
@@ -88,13 +89,13 @@
 #' @param smoother The complete Theorem-3 reference smoother.
 #' @param method Forward-CIR functional.
 #' @param epsilon Optional subjective thresholds.
-#' @param tol,window,max_lag Lag-row retention controls.
+#' @param tol,window,max_lag Controls for how much of each lag table row to retain.
 #' @param quadrature Objective quadrature convention.
 #' @param simpson_close Even-grid Simpson closing convention.
 #' @param epsilon_grid Threshold nodes for the MATLAB-compatibility quadrature.
 #' @param anchors Integer anchor indices to compute, in reporting order.
-#' @param floor_M Strength floor driving the status vocabulary.
-#' @param off Subjective read-out offset: 0 counts cells, 1 reads lag time.
+#' @param floor_M Minimum strength used to assign a status to the result.
+#' @param off Subjective range offset: 0 counts cells, 1 uses elapsed lag time.
 #' @param rec Covariance-policy recorder from `.aci_reg_new()`.
 #' @returns Raw range, strength, subjective, status and truncation summaries.
 #' @noRd

@@ -6,7 +6,7 @@
 # worth a test are the two boundaries and the semantics of the lag itself:
 #
 #   * lag 0 returns the filter moments unchanged, value for value;
-#   * lag L at index j is the complete Theorem 3 posterior on the prefix ending
+#   * lag L at index j is the Theorem 3 approximation on the prefix ending
 #     at j + L, and is NOT the one ending at j + L - 1 or j + L + 1;
 #   * lag Inf is the complete Theorem 3 smoother, which is NOT aci_smoother().
 #
@@ -180,8 +180,8 @@ test_that("aci_online validates its lag and its filter", {
                filter = aci_smoother(r$model, r$obs, init = r$init)),
     class = "aci_error_dims"
   )
-  # an implicit or sub-stepped filter is not the discretization Theorem 3 is
-  # exact for, and is refused rather than silently accepted
+  # these Theorem 3 recursions are derived for the explicit single-step filter.
+  # An implicit filter or one computed with substeps is refused
   fi <- aci_filter(r$model, r$obs, init = r$init, stepper = "implicit")
   expect_error(aci_online(r$model, r$obs, lag = 1, filter = fi),
                class = "aci_error_stepper")

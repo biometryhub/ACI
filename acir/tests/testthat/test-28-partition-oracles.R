@@ -16,10 +16,10 @@
 #   evidence and is NOT an authors'-reference grounding;
 # * no aciR constructor for these partitions exists, so nothing here grades a
 #   second independent coefficient realisation;
-# * the upstream u, h_W and tau scripts run conditional ACI with the first
-#   filter step's inverse left unmasked.  These fixtures grade the
-#   UNCONDITIONAL observation.  A conditional grade needs its own fixture built
-#   to match that convention deliberately.
+# * the upstream u and h_W scripts run conditional ACI with the first
+#   filter step's inverse left unmasked. The tau script leaves the masking
+#   lines inactive. These fixtures do not test the u/h_W masking convention.
+#   A comparison of that convention needs its own matching reference.
 #
 # Keep those distinctions in test descriptions and failure messages.
 #
@@ -136,9 +136,9 @@
   )
 }
 
-# The fixtures sample every twentieth step.  A defect at one of the 3800
-# unsampled steps propagates forward through a sequential recursion and would
-# be caught anyway, but a per-step output defect need not.  The full-record
+# The fixtures sample every twentieth step. A defect at an unsampled step can
+# propagate through a sequential recursion, but need not change a sampled
+# output enough to fail its comparison. The full-record
 # summary narrows that gap without closing it: every series is reduced over all
 # 4001 steps and graded against pinned scalars, so a defect that moves a
 # series' minimum, maximum, mean or sum of absolute values is caught wherever

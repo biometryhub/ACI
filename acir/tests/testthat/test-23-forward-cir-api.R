@@ -137,8 +137,7 @@ test_that("the exact objective is the threshold average of the counting range", 
   set.seed(77); dt <- 0.01
   p <- abs(rnorm(80)) * exp(-seq(0, 3, length.out = 80)); p[80] <- 0
   M <- max(p)
-  # a fine midpoint rule over the threshold axis: unbiased for a step
-  # function, so it converges on the closed form from both sides
+  # a fine midpoint rule approximates the step function's threshold integral
   e <- (seq_len(200000L) - 0.5) * M / 200000
   last <- vapply(e, function(ee) { k <- which(p > ee)
     if (!length(k)) 0L else max(k) }, integer(1))

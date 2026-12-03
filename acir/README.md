@@ -4,46 +4,30 @@
 [![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://github.com/biometryhub/ACI/blob/main/acir/API_STABILITY.md)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/biometryhub/ACI/blob/main/acir/LICENSE.md)
 
-acir is a closed-form assimilative causal inference engine for conditional
-Gaussian nonlinear systems, consolidating the `aci` and `aciR` packages into a
-single implementation.
+acir implements assimilative causal inference (ACI) for conditional Gaussian
+nonlinear systems. It reconstructs unobserved variables from a supplied model
+and observations, then measures how later observations change that
+reconstructed distribution. It also estimates the forward causal influence
+range, which summarises how far into the future those observations remain
+informative. The package consolidates `aci` and `aciR` into one implementation.
 
-Its outputs are graded against hash-pinned reference records. The filter, the
-smoother and the total ACI metric are compared with the outputs of MATLAB
-harnesses adapted from the authors' published scripts for the dyad and
-predator-prey systems, and the fixed-lag
-online smoother and the causal influence range with those outputs for the dyad
-record only; the paths those scripts do not exercise (the noise
-cross-covariance terms, the matrix online smoother, the general auxiliary
-matrices) are compared with independent MATLAB or R transcriptions of the
-published equations, with analytic identities, or with a source-derived run,
-which for six rows is the output of `aci` 0.0.30, one of the two packages
-consolidated here.
-`inst/evidence/register.csv` names the comparator, the source class and the
-tolerance for each checked feature.
+Start with a model specifying the observed and hidden variables, a complete
+observation record on an equally spaced time grid, and an initial Gaussian
+distribution for the hidden variables. The first vignette,
+`vignette("vignette-1-intro", package = "acir")`, explains these inputs and
+walks through the reconstruction, ACI metric and influence range.
 
 ## Status
 
-Version 0.1.0 is the parity milestone for the graded surface. The evidence
-register carries 72 rows: 28 are graded against a hash-pinned fixture and 44
-record an exact relation, a behavioural check or an in-test independent
-transcription with no fixture behind them. Ten of the fixture-backed rows cite
-a fixture written by those MATLAB harnesses: nine compare a computed output
-against it, and the tenth records that `observed_trajectory()` ingests the
-pinned dyad input signal and carries it onto the seven dyad grades; the two
-predator-prey grades run on the pinned predator-prey record, which has
-no register row of its own. The remaining fixture-backed rows compare against
-source-derived, independently transcribed or analytic references, each named in
-`inst/evidence/register.csv` with its tolerance. The stages of the
-specification's performance table are timed against the committed baseline by
-`tools/bench/bench_reference.R`.
+Version 0.1.0 marked the original reference-comparison milestone. See
+`DESCRIPTION` for the current version.
 
 Maintainer: Aidan Moller. Authors: Aidan Moller and Max Moldovan.
 
-The numerical core is fixed: a change that moves a graded number beyond
-round-off is a change of method, not a release. The public interface may still
-change before 1.0, and every such change is announced in `NEWS.md`. Details in
-`API_STABILITY.md`.
+The public interface may still change before 1.0, and every such change is
+announced in `NEWS.md`. Numerical results may also change between releases,
+and a change to a registered value is announced in `NEWS.md` with its register
+row. Details are in `API_STABILITY.md`.
 
 ## Installation
 
@@ -63,6 +47,11 @@ remotes::install_github("biometryhub/ACI", subdir = "acir")
 
 ## A first run
 
+This example simulates a dyad, reconstructs its hidden variable, and plots the
+ACI metric. It uses the default initial uncertainty, for which the package
+issues a warning. The introductory vignette shows how to specify the initial
+mean and covariance explicitly.
+
 ```r
 library(acir)
 model <- aci_dyad_model()
@@ -71,6 +60,19 @@ fit <- aci(model, sim)
 fit
 plot(fit)
 ```
+
+## Reference comparisons
+
+The filter, smoother and total ACI metric are compared with outputs from
+MATLAB harnesses adapted from the authors' scripts for the dyad and
+predator-prey systems. The online smoother and influence range have those
+comparisons for the dyad record only. Other checks use independent
+transcriptions, analytic identities or references derived from source code.
+Six registered comparisons use outputs from `aci` 0.0.30.
+
+`inst/evidence/register.csv` names the comparator, evidence class and
+tolerance for each checked feature. See `inst/validation/README.md` and the
+MATLAB vignette for what each class of evidence establishes.
 
 ## Licence
 

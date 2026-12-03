@@ -289,7 +289,7 @@ test_that("the two tau estimands differ by the amount C3 measured", {
   ## C3 section 5: the reference script asserts the reduced and full
   ## observation sets agree.  On this path they do not.  Filter mean 2.470e-01,
   ## filter covariance 8.492e-03, smoother mean 1.906e-01, ACI 7.765e-01,
-  ## Pearson 0.905, with the time-averaged ACI within 0.5%.
+  ## Pearson 0.905, with the time-averaged ACI differing by about 0.5%.
   ds <- enso_c2c_case("tau")
   full <- aci_enso_model(hidden = "tau", variant = "aci_code", observations = "full")
   r <- aci(ds$model, ds$obs, init = ds$init, keep = "paths", decompose = TRUE)

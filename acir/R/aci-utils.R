@@ -82,17 +82,18 @@ sym <- function(R) (R + t.default(R)) / 2
 }
 
 
-#' Cholesky with escalating jitter ladder
+#' Cholesky factor with optional diagonal adjustment
 #'
-#' Returns the Cholesky factor of a square numeric matrix, adding an escalating
-#' ridge to the diagonal when the unmodified matrix is not numerically positive
-#' definite. The ladder runs from `1e-12` to `1e-6` relative to the mean
-#' diagonal entry.
+#' Symmetrises a square numeric matrix and attempts a Cholesky factorisation.
+#' If it fails, adds progressively larger positive values to the diagonal,
+#' from `1e-12` to `1e-6` times the mean diagonal entry. The multiplier uses
+#' a scale of 1 if the mean diagonal entry is non-positive or not finite.
+#' Raises an error if none of these adjustments permits the factorisation.
 #'
 #' @param R Symmetric covariance matrix.
 #' @param where Context label used in numerical error messages.
-#' @returns Upper-triangular Cholesky factor of `R`, possibly of `R` plus a
-#'   diagonal ridge.
+#' @returns Upper-triangular Cholesky factor of the symmetrised matrix,
+#'   possibly with a positive value added to its diagonal.
 #'
 #' @seealso [spd_floor()]
 #'
@@ -120,14 +121,16 @@ safe_chol <- function(R, where = "covariance") {
 }
 
 
-#' Project to SPD by eigenvalue flooring (used after Euler covariance updates)
+#' Adjust a matrix to be positive definite
 #'
-#' Returns the matrix unchanged when it already admits a Cholesky factor, and
-#' otherwise floors its eigenvalues at a small positive multiple of the largest
-#' absolute eigenvalue before reassembling it.
+#' Symmetrises `R` and returns that matrix unchanged if its Cholesky
+#' factorisation succeeds. Otherwise, computes its eigenvalues, raises any
+#' below `max(eps * max(abs(eigenvalues), 1e-300), 1e-300)` to that threshold,
+#' and reconstructs the matrix. This covariance adjustment changes the
+#' numerical result. It does not establish the accuracy of a covariance update.
 #'
 #' @param R Symmetric matrix.
-#' @param eps Minimum eigenvalue.
+#' @param eps Positive multiplier in the eigenvalue threshold.
 #' @returns A symmetric positive-definite matrix of the same dimension as `R`.
 #'
 #' @seealso [safe_chol()]
@@ -152,13 +155,9 @@ spd_floor <- function(R, eps = 1e-12) {
 
 #' `spd_floor()` of the symmetric part, without the guarded entry (internal)
 #'
-#' `spd_floor(sym(R))` is the covariance policy of the Euler recursions, and
-#' those recursions apply it at every substep. This is the same policy written
-#' for that position: `spd_floor()` re-symmetrises its argument, and `sym()` is
-#' idempotent to the bit, so the entry checks and the second symmetrisation are
-#' redundant when the caller has just formed `R` arithmetically. A matrix that
-#' still fails is handed to [spd_floor()] itself, which reproduces the
-#' eigenvalue floor and the non-finite error unchanged.
+#' Symmetrises a matrix and tests its Cholesky factorisation. If the matrix
+#' is not finite or the factorisation fails, delegates to [spd_floor()] for
+#' its input checks and eigenvalue adjustment.
 #'
 #' @param R Square numeric matrix.
 #' @returns `spd_floor(sym(R))`.
@@ -200,7 +199,7 @@ spd_floor <- function(R, eps = 1e-12) {
 #'
 #' One environment per public call. `j` is set once per outer grid step by the
 #' kernel, so the guards need no index argument in the hot loop; everything
-#' else is touched only when a floor actually fires.
+#' else is touched only when a covariance adjustment is recorded.
 #'
 #' @param policy `"none"` or `"floor"`.
 #' @param tgrid Numeric time grid of the run.
@@ -216,7 +215,7 @@ spd_floor <- function(R, eps = 1e-12) {
   e$sites <- list()
   ## Latch for `.aci_reg_report()`. One public call shares one recorder across
   ## its filter, smoother, table and metric work, so the latch is what makes
-  ## the report once per call rather than once per kernel.
+  ## the report once per call instead of once per kernel.
   e$warned <- FALSE
   ## Latch for `.aci_step_ratio_warn()`, on the same grounds.
   e$step_warned <- FALSE
@@ -243,11 +242,11 @@ spd_floor <- function(R, eps = 1e-12) {
 
 #' Start a recorder from a supplied path's record (internal)
 #'
-#' A call that consumes a filter the caller computed earlier starts its own
-#' record from that filter's. The fired events and policy `"floor"` are added
-#' to the recorder, and the recorder's `strict` flag keeps the call's own
-#' policy for the recursions it runs. A record that took no floor, or a path
-#' with no record, leaves the recorder unchanged. Call it on a fresh recorder
+#' A function given a previously computed filter copies that filter's recorded
+#' covariance adjustments into its own record. The recorded policy becomes
+#' `"floor"`. The `strict` flag still determines whether new invalid covariance
+#' updates cause an error. A path with no recorded adjustments leaves the
+#' recorder unchanged. Call this helper on a fresh recorder
 #' only: a recorder shared with the code that built the path already holds
 #' its events.
 #'
@@ -267,13 +266,10 @@ spd_floor <- function(R, eps = 1e-12) {
 }
 
 
-#' The zero-row site frame every clean run reports (internal)
+#' Empty site table for a run with no covariance adjustments (internal)
 #'
-#' Built once at load. A kernel that took no floor is the overwhelmingly
-#' common case and is on the timed path, and constructing this frame per call
-#' is about 30 microseconds - a measurable share of a millisecond-scale dyad
-#' filter. One shared immutable value costs nothing and is `identical()` to
-#' the constructed frame.
+#' Built once at load and reused to avoid constructing an identical empty
+#' data frame on every call.
 #'
 #' @noRd
 .ACI_REG_NO_SITES <- data.frame(
@@ -284,8 +280,8 @@ spd_floor <- function(R, eps = 1e-12) {
 
 #' Freeze a recorder into the `meta$regularization` contract (internal)
 #'
-#' Always returns a list, never `NULL`, so a downstream consumer never has to
-#' test for absence.
+#' Always returns a list, so functions reading the result need not test for
+#' an absent record.
 #'
 #' @param rec A recorder from `.aci_reg_new()`.
 #' @returns A list with `policy`, `fired`, `n_events`, `eps` and `sites`.
@@ -304,18 +300,14 @@ spd_floor <- function(R, eps = 1e-12) {
 }
 
 
-#' Report a fired recorder once, then freeze it (internal)
+#' Warn once about covariance adjustments, then return their record (internal)
 #'
-#' Attaching the record to a returned object is what makes a floor
-#' inspectable; this is what makes it audible. A floor can be taken with no
-#' other diagnostic at all - the stiffness warning exists only in the explicit
-#' filter kernel, so a floor taken in the backward smoother is otherwise
-#' silent. The latch lives on the recorder, so a public call that runs a
-#' filter, a smoother and a table reports once and names the first event. The
-#' message carries no count: it is raised at the first freeze of the call,
-#' which can precede later events on the same recorder, so any count stated
-#' there would understate the call. `meta$regularization` on the returned
-#' object carries every event.
+#' Warns when a covariance has been adjusted, including in the backward
+#' smoother, where the explicit filter's stiffness warning does not apply.
+#' One public call may run a filter, a smoother and a lag table. The shared
+#' recorder ensures that it warns once and names the first adjustment.
+#' The warning omits a count because later computations in the same call may
+#' add events. `meta$regularization` on the returned object records them all.
 #'
 #' `.aci_reg_freeze()` itself stays silent, so a caller that only wants the
 #' frozen record can take it without signalling.
@@ -341,11 +333,10 @@ spd_floor <- function(R, eps = 1e-12) {
 }
 
 
-#' The regularization line a fired result prints (internal)
+#' Print a result's covariance adjustment summary (internal)
 #'
-#' Printed only when a floor actually fired, so the output of a run that took
-#' none is unchanged. One helper keeps the four print methods reporting the
-#' same fact in the same words.
+#' Prints only when an adjustment was recorded. One helper keeps the four
+#' print methods reporting it in the same words.
 #'
 #' @param reg A frozen record from `.aci_reg_freeze()`, or `NULL`.
 #' @returns Invisibly `NULL`; called for the line it prints.
@@ -359,7 +350,7 @@ spd_floor <- function(R, eps = 1e-12) {
 }
 
 
-#' Record one floor event (internal)
+#' Record one covariance adjustment (internal)
 #'
 #' @param rec Recorder.
 #' @param site Short site id.
@@ -423,9 +414,9 @@ spd_floor <- function(R, eps = 1e-12) {
 
 #' First interval left out of the step ratio (internal)
 #'
-#' A floored filter covariance holds the floor's value, and every later one is
-#' propagated from it, so from that interval on the step ratio describes the
-#' floor and not the model; `aci_warn_regularized` reports the floor. The
+#' After a filter covariance is adjusted, later updates depend on the changed
+#' value. The step ratio is therefore omitted from that interval onward.
+#' `aci_warn_regularized` reports the covariance adjustment instead. The
 #' index is the earliest event at a filter site, read from the recorder for a
 #' filter formed in this call and from the record on a filter formed earlier.
 #'
@@ -478,7 +469,7 @@ spd_floor <- function(R, eps = 1e-12) {
 )
 
 
-#' Abort on a covariance that left the positive-definite cone (internal)
+#' Stop when a covariance is not finite or positive definite (internal)
 #'
 #' Name the quantity, say what it became, say where, then give the remedies -
 #' the shape `aciR`'s `.aci_stop_covariance()` uses - plus the sentence this
@@ -513,11 +504,11 @@ spd_floor <- function(R, eps = 1e-12) {
 }
 
 
-#' Cold half of the matrix guards: stop, or record and report (internal)
+#' Handle a failed covariance factorisation (internal)
 #'
-#' Reached only after a factorisation has already failed, which the fire-count
-#' evidence puts at 29 events in 4.37e6 invocations across every standard case
-#' and every stress probe in the workspace.
+#' Called after a factorisation or finiteness check has failed. Stops under
+#' `"none"`. Under `"floor"`, records the event before the caller attempts
+#' the covariance adjustment.
 #'
 #' @param S Symmetric matrix that failed its Cholesky factorisation.
 #' @param rec Recorder.
@@ -536,20 +527,19 @@ spd_floor <- function(R, eps = 1e-12) {
 
 #' Guarded symmetric covariance update, matrix path (internal)
 #'
-#' Replaces `.sym_floor()` at the recursion call sites. The non-firing path is
-#' `.sym_floor()`'s own arithmetic plus two argument promises; everything
-#' policy-related happens only after the finiteness screen or
-#' `chol.default()` has refused.
+#' Returns the symmetric part unchanged when it is finite and admits a
+#' Cholesky factor. Otherwise, stops or attempts a covariance adjustment,
+#' according to the recorder's setting.
 #'
 #' @param R Square numeric matrix, freshly formed by the caller.
 #' @param rec Recorder from `.aci_reg_new()`.
 #' @param site Short site id.
-#' @returns The symmetric part of `R`, or its eigenvalue-floored projection
+#' @returns The symmetric part of `R`, possibly with adjusted eigenvalues
 #'   under `regularize = "floor"`.
 #' @noRd
 .cov_guard <- function(R, rec, site) {
   S <- (R + t.default(R)) / 2
-  ## Finiteness is screened explicitly rather than delegated to
+  ## Finiteness is screened explicitly instead of being delegated to
   ## chol.default(): newer LAPACK builds (the R 4.6 CI toolchain) complete
   ## dpotrf on non-finite input without signalling, which would return the
   ## poisoned matrix through the fast path.
@@ -562,15 +552,15 @@ spd_floor <- function(R, eps = 1e-12) {
 
 #' Guarded variance update, scalar path (internal)
 #'
-#' Replaces the four inline `if (R <= 0) R <- max(...)` floors in
-#' `aci-kernels-scalar.R` and the likelihood's `.scalar_spd_floor()` call. The
-#' callers keep today's `!is.finite(v) || v <= 0` entry test, so the
-#' non-firing path is the two comparisons it always was and this body is cold.
+#' Called by the scalar recursions after a variance fails the finiteness or
+#' positivity check. Non-finite values always cause an error. A finite
+#' non-positive value causes an error under `"none"` and is raised to a
+#' positive threshold under `"floor"`.
 #'
 #' @param value One variance.
 #' @param rec Recorder.
 #' @param site Short site id.
-#' @returns `value` when positive; the scalar floor under
+#' @returns `value` when positive, or the adjusted variance under
 #'   `regularize = "floor"`.
 #' @noRd
 .cov_guard_scalar <- function(value, rec, site) {
@@ -605,7 +595,7 @@ spd_floor <- function(R, eps = 1e-12) {
 #' @param R Square numeric matrix.
 #' @param rec Recorder.
 #' @param site Short site id.
-#' @returns A list with the possibly floored `R` and its Cholesky factor `ch`.
+#' @returns A list with the possibly adjusted `R` and its Cholesky factor `ch`.
 #' @noRd
 .cov_guard_chol <- function(R, rec, site) {
   ch <- tryCatch(chol(R), error = function(e) NULL)
@@ -616,12 +606,11 @@ spd_floor <- function(R, eps = 1e-12) {
 }
 
 
-#' Guarded Cholesky factor for a governed linear solve (internal)
+#' Cholesky factor for a linear solve under the covariance setting (internal)
 #'
-#' The jitter ladder is a second silent regularisation inside the recursions,
-#' so the four recursion call sites route their factorisation through the
-#' policy. Under `"floor"` the failing branch hands straight back to
-#' [safe_chol()], so the ladder and its numbers are exactly what they were.
+#' Attempts the factorisation without adjustment. If it fails, stops under
+#' `"none"`. Under `"floor"`, records the event and calls [safe_chol()] to
+#' try adding progressively larger positive values to the diagonal.
 #'
 #' @param R Square numeric matrix.
 #' @param rec Recorder.
@@ -647,7 +636,7 @@ spd_floor <- function(R, eps = 1e-12) {
 #' @param B Numeric matrix or vector, the right-hand side.
 #' @param where 1-length character naming the system in error messages.
 #' @param rec Optional recorder. Supplied at the four recursion call sites, so
-#'   that the jitter ladder is reached only under `regularize = "floor"`;
+#'   that diagonal adjustment is attempted only under `regularize = "floor"`.
 #'   `NULL` everywhere else keeps [safe_chol()]'s behaviour unchanged.
 #' @param site Short site id, required when `rec` is supplied.
 #' @returns The solution of `R x = B`.
@@ -668,12 +657,12 @@ chol_solve <- function(R, B, where = "solve", rec = NULL, site = NULL) {
 logdet_chol <- function(R, where = "logdet") 2 * sum(log(diag(safe_chol(R, where))))
 
 
-#' Masked Gram inverse for non-target inflation (internal)
+#' Observation weights restricted to target variables (internal)
 #'
-#' Builds an inverse observation Gram matrix supported only on the target block,
+#' Inverts the target block of the observed noise covariance per unit time,
 #' giving zero filter weight to the innovations of the remaining channels.
 #'
-#' @param gxx Square numeric observation Gram matrix.
+#' @param gxx Square numeric matrix of observed noise covariance per unit time.
 #' @param idxA Integer vector of target row/column indices within `gxx`.
 #' @returns A matrix of the same dimension as `gxx`, zero outside the target
 #'   block and equal to the inverse of the target block inside it.
@@ -698,25 +687,24 @@ masked_ginv <- function(gxx, idxA) {
 
 #' Observed trajectory on a uniform time grid
 #'
-#' This release assimilates a complete record of the observed state on a
-#' uniform grid, taken as noise-free. Every observed channel must be present at
-#' every time, the times must be strictly increasing and uniformly spaced, and
-#' the values must be finite; independent sensor error is refused rather than
-#' absorbed. `observed_trajectory()` constructs the observation object consumed
-#' throughout the package and enforces those requirements.
+#' Constructs the observation record used by the package. Every observed
+#' variable must have a finite value at every time, and the times must be
+#' strictly increasing and uniformly spaced. The record is treated as free
+#' of measurement error. The function rejects `noise_free = FALSE`, but
+#' cannot detect undeclared measurement error in the supplied values.
 #'
-#' The noise-free restriction follows the method's current published scope:
-#' andreou2026cir Section 2.1 leaves noise-contaminated observations to future
-#' work, and its Discussion lists them as an open direction, so this is a
-#' limitation of the framework as published, not a modelling assumption added
-#' by the package.
+#' Observation error is outside this interface's scope. Section 2.1 and the
+#' Discussion of andreou2026cir also leave it to future work. The model's
+#' process noise describes randomness in the dynamics and does not replace
+#' a model for measurement error. Interpolation onto a uniform grid neither
+#' removes that error nor creates additional independent observations.
 #'
 #' @param t Numeric vector of observation times, strictly increasing and
 #'   uniformly spaced.
 #' @param x Numeric matrix of observations with one row per time and at least
 #'   one column, or a vector coerced to a single column.
-#' @param noise_free Logical; must be `TRUE`, since noisy observations are not
-#'   supported in this version.
+#' @param noise_free Logical declaration that the observations are treated as
+#'   free of measurement error. Must be `TRUE`.
 #' @param names Optional character vector of unique, non-empty column names,
 #'   one per observed channel.
 #' @returns An object of class `obs_traj`: a list with the time vector `t`, the
@@ -789,11 +777,9 @@ observed_trajectory <- function(t, x, noise_free = TRUE, names = NULL) {
 as_obs <- function(x, ...) UseMethod("as_obs")
 
 
-#' @describeIn as_obs Returns an existing `obs_traj` unchanged. It is not
-#'   re-validated, so an object whose fields were assigned into after
-#'   construction keeps whatever `dt`, `k` or `noise_free` it was left with.
-#'   Observation objects are immutable through the supported workflow: build a
-#'   changed record with [observed_trajectory()] rather than modifying one.
+#' @describeIn as_obs Returns an existing `obs_traj` unchanged, without
+#'   revalidating its fields. To change the observations, build a new record
+#'   with [observed_trajectory()] instead of modifying an existing object.
 #' @export
 as_obs.obs_traj <- function(x, ...) x
 

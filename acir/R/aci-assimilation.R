@@ -27,8 +27,9 @@
 
 #' Data assimilation filter
 #'
-#' Generic reconstructing the hidden state from the observed record up to each
-#' time. The closed-form method is used for a `cgns_model`; a general
+#' Reconstructs the hidden state using observations through each time. The
+#' numerical reconstruction is represented by a Gaussian mean and covariance.
+#' The closed-form method is used for a `cgns_model`. A general
 #' `stochastic_model` is out of scope in this release.
 #'
 #' @param model A `cgns_model` or `stochastic_model` object.
@@ -49,12 +50,17 @@
 #' to 0.0141 at `nsub = 20` and 0.0121 at `nsub = 10000`. Agreement as
 #' `nsub` increases does not establish an exact smoother or ACI value.
 #'
-#' `stepper` applies to the forward filter only. `"implicit"` keeps the filter
-#' covariance positive definite. The smoother's backward pass is explicit
+#' `stepper` applies to the forward filter only. `"implicit"` is designed to
+#' preserve positive definiteness when its matrix solves are nonsingular.
+#' The smoother's backward pass is explicit
 #' under either stepper, and it can still fail with `aci_error_covariance_not_spd`.
 #'
-#' @returns An assimilation path: `da_path_gaussian` for the closed-form engine.
-#'   Its `meta$loglik` holds the predictive log-likelihood of the observed
+#' @returns A `da_path_gaussian` object with observation times `t`, a `mean`
+#'   matrix with one row per time and one column per hidden variable, and a
+#'   `cov` array with one hidden-state covariance matrix per time.
+#'   These are the posterior moments: the mean and covariance after using the
+#'   observations through that time. Its `meta$loglik` holds the predictive
+#'   log-likelihood of the observed
 #'   record, or `NULL` when the method was called with `loglik = FALSE`.
 #'
 #' @seealso [aci_smoother()], [aci()], [lag_table()]
@@ -72,7 +78,9 @@ aci_filter <- function(model, obs, ...) UseMethod("aci_filter")
 
 #' Data assimilation smoother
 #'
-#' Generic reconstructing the hidden state from the whole observed record. The
+#' Reconstructs the hidden state at each time using the whole observed record.
+#' The numerical reconstruction is represented by a Gaussian mean and
+#' covariance, including information from later observations. The
 #' closed-form method is used for a `cgns_model`; a general `stochastic_model`
 #' is out of scope in this release.
 #'
@@ -82,7 +90,9 @@ aci_filter <- function(model, obs, ...) UseMethod("aci_filter")
 #' @param model A `cgns_model` or `stochastic_model` object.
 #' @param obs An observed trajectory, or anything [as_obs()] accepts.
 #' @param ... Arguments passed to methods.
-#' @returns An assimilation path: `da_path_gaussian` for the closed-form engine.
+#' @returns A `da_path_gaussian` object with times `t`, a `mean` matrix with one
+#'   row per time and one column per hidden variable, and a `cov` array with
+#'   one hidden-state covariance matrix per time.
 #'
 #' @seealso [aci_filter()], [aci()]
 #'
@@ -99,15 +109,16 @@ aci_smoother <- function(model, obs, ...) UseMethod("aci_smoother")
 
 #' Fixed-lag online data assimilation
 #'
-#' Generic reconstructing the hidden state at each time from the observed
-#' record up to a fixed number of steps ahead of it. The closed-form method is
+#' Reconstructs the hidden state at each time using observations up to a fixed
+#' number of observation steps later. The closed-form method is
 #' used for a `cgns_model`; a general `stochastic_model` is out of scope in
 #' this release.
 #'
 #' `lag` is the number of future observations each estimate may condition on:
 #' the estimate at index `j` uses the observed record through index `j + lag`,
-#' and saturates at the end of the record. `lag = 0` returns the filter
-#' moments unchanged. `lag = Inf` composes the Theorem 3 updates over the whole
+#' or through the end of the record if that comes first. `lag = 0` returns
+#' the filter means and covariances unchanged. `lag = Inf` composes the
+#' Theorem 3 updates over the whole
 #' record.
 #'
 #' It always uses the explicit filter with `nsub = 1`. The section "Sub-steps
@@ -123,30 +134,32 @@ aci_smoother <- function(model, obs, ...) UseMethod("aci_smoother")
 #' increment 0.2 it returns mean 0.2 and variance 0.9, where exact conditioning
 #' on that Euler-sampled increment gives 0.1818 and 0.9091. The gap falls with
 #' the step. [aci_smoother()]
-#' integrates the **continuous** backward smoothing equations with an Euler
-#' step of the same size. These are two discretizations of the same
-#' continuous-time object and they agree only to first order in the step, so at
-#' full lag `aci_online()` does **not** reproduce [aci_smoother()]. The gap
-#' grows
-#' with the length of the record; it is not a constant offset. On the packaged
+#' integrates the **continuous** backward smoothing equations with explicit
+#' Euler steps. These are different discretizations of the same
+#' continuous-time conditional distribution. At a finite observation step,
+#' `aci_online(lag = Inf)` need not reproduce [aci_smoother()]. Their
+#' difference depends on the record. It is not a fixed offset. On the packaged
 #' ENSO partition (`l = 3`, `dt = 0.005`) the smoothed means differ by up to
-#' 1.89e-02 against a mean scale of 0.388 over 401 steps, and by up to 9.58e-02
-#' against a scale of 2.22 over 4001 steps. The resulting ACI values differ by
-#' up to 0.104 against a scale of 1.093 at 401 steps and 0.482 against 2.347 at
-#' 4001. [lag_table()] and the causal influence range estimators use the
+#' 1.89e-02 against a mean scale of 0.388 over 401 observation times, and by up
+#' to 9.58e-02 against a scale of 2.22 over 4001 observation times. The resulting
+#' ACI values differ by up to 0.104 against a scale of 1.093 at 401 observation
+#' times and 0.482 against 2.347 at 4001. These comparisons do not establish a
+#' general relation between the difference and record length.
+#' [lag_table()] and the causal influence range estimators use the
 #' discrete scheme throughout, which is why `lt_diag()` and `aci()$aci` can
 #' differ by that same amount. `meta$scheme` records which scheme produced a
 #' path: `"theorem3_discrete"` here and on the lag table's reference smoother,
 #' `"backward_ode_euler"` on [aci_smoother()].
 #'
-#' The one exact boundary is the other end: at `lag = 0` the returned moments
+#' At `lag = 0` the returned moments
 #' are the filter moments, unchanged value for value.
 #'
 #' @section Range of the scheme:
 #' One diagnostic compares one step of hidden noise with the filter variance
 #' at the start of each interval: the largest eigenvalue of `Q Rf^-1 dt`,
-#' with `Rf` the filter covariance and `Q` the hidden noise covariance given
-#' the observed increment. The update factor also depends on the hidden drift,
+#' with `Rf` the filter covariance and `Q` the hidden process-noise covariance
+#' per unit time after accounting for the observed increment. The update
+#' factor also depends on the hidden drift,
 #' so this ratio is not a general stability or accuracy criterion. A ratio
 #' above 1 warns of a step that can make the smoothed covariance exceed the
 #' filter covariance. A ratio at or below 1 does not rule that out.
@@ -154,29 +167,33 @@ aci_smoother <- function(model, obs, ...) UseMethod("aci_smoother")
 #' [lag_table()], and [aci()] and [aci_range()] when they build a table, raise
 #' one `aci_warn_leading_order` per call when a ratio is above 1. The
 #' condition carries `ratio`, `index` and `time` for the interval it reports.
-#' The returned values are those the scheme gives. A smaller `dt` lowers the
-#' ratio, and at the first interval a wider prior does too; the message names
-#' the prior only when it reports the first interval. Under
-#' `regularize = "floor"` the intervals from the first floored filter
-#' covariance on are left out: a floored value, and every filter covariance
-#' propagated from it, says nothing about the model, and
-#' `aci_warn_regularized` reports the floor. This holds for a filter formed
-#' in the call and for a supplied `filter` that took a floor. A table already
-#' built forms no update when it is passed to [aci()] or [aci_range()], and
-#' raises nothing more.
+#' The returned values are those the scheme gives. With `Q` and `Rf` fixed,
+#' a smaller `dt` lowers the ratio. At the first interval, increasing the
+#' prior covariance can also lower it. The message mentions the prior only
+#' for that interval. If a filter covariance was adjusted under
+#' `regularize = "floor"`, that interval and all later intervals are excluded
+#' from this diagnostic: their covariances depend on the numerical adjustment.
+#' The separate `aci_warn_regularized` warning reports that adjustment. This
+#' applies to a filter computed in the call or supplied from an earlier call.
+#' Passing an existing table to [aci()] or [aci_range()] forms no new update
+#' and does not repeat this ratio warning.
 #'
 #' @param model A `cgns_model` or `stochastic_model` object.
 #' @param obs An observed trajectory, or anything [as_obs()] accepts.
-#' @param lag Number of future steps each estimate may condition on. A
-#'   non-negative whole number, or `Inf` for the whole record. No default: the
-#'   lag is the argument the function exists for, and defaulting it invites the
-#'   full-lag result to be mistaken for [aci_smoother()].
+#' @param lag Number of future observation steps used for each estimate: a
+#'   non-negative whole number, or `Inf` for the whole record. It must be
+#'   supplied explicitly. `lag = Inf` uses the online scheme described above,
+#'   which can differ from [aci_smoother()].
 #' @param ... Arguments passed to methods.
-#' @returns An assimilation path of kind `"online"`, carrying `meta$lag`,
-#'   `meta$scheme` and the per-anchor vector `meta$lag_effective`.
+#' @returns A `da_path_gaussian` object of kind `"online"`, with times `t`,
+#'   a `mean` matrix (time by hidden variable) and a `cov` array (hidden
+#'   variable by hidden variable by time). It carries the requested
+#'   `meta$lag`, `meta$scheme`, and `meta$lag_effective`, the number of future
+#'   observation steps actually used at each time.
 #'   `meta$saturated` is a single logical flag that is `TRUE` when every
-#'   anchor's window reaches the end of the record. The path's kind keeps it
-#'   out of the places a complete smoother is required:
+#'   anchor's window reaches the end of the record. An anchor is the time of
+#'   the hidden state being reconstructed. The path's kind distinguishes it
+#'   from a complete smoother:
 #'   `lag_table(smoother = )` rejects it with `aci_error_dims`.
 #'
 #' @references
@@ -465,42 +482,51 @@ as.data.frame.da_path_gaussian <- function(x, ...) {
 
 
 #' @describeIn aci_filter Closed-form filter for a conditional-Gaussian model.
-#' @param init Optional list with the initial hidden `mean` and `cov`; `NULL`
-#'   uses a diffuse prior and warns. Any other entry is an error, except
-#'   `source`, which a stored `meta$init` carries.
+#' @param init Initial Gaussian prior for the hidden state at the first
+#'   observation time: a list with a mean vector `mean` and positive-definite
+#'   covariance matrix `cov`. These describe the assumed starting values and
+#'   uncertainty. Omitting `mean` uses zero. Omitting `cov` uses the package's
+#'   default initial covariance and warns. Other entries are errors, except
+#'   `source`, which is carried by a stored `meta$init`.
 #' @param conditional Optional `aci_conditional_spec` selecting a
 #'   conditional ACI
 #'   reduction; see [aci_conditional()].
-#' @param stepper Either `"explicit"` or `"implicit"`; the implicit Riccati step
-#'   preserves positivity.
+#' @param stepper Either `"explicit"` or `"implicit"`. The implicit covariance
+#'   update is designed to preserve positive definiteness when its solves
+#'   are nonsingular. See "Sub-steps and steppers" above.
 #' @param nsub Positive whole number of sub-steps taken per observation.
-#' @param regularize Covariance policy for this call. `"none"` (the default,
-#'   and the value of `getOption("aci.regularize")` when it is unset) stops
-#'   with a classed `aci_error_covariance_not_spd` naming the site, grid index
-#'   and time as soon as a covariance leaves the positive-definite cone.
-#'   `"floor"` is the previous behaviour: the covariance is projected back by
-#'   [spd_floor()], every such event is recorded in the result's
-#'   `meta$regularization`, and a call in which at least one floor fires raises
-#'   one `aci_warn_regularized` naming the first floored site, its grid index
-#'   and its time. Flooring changes the numerical covariance so that the
-#'   recursion can continue; it establishes nothing about the accuracy of the
-#'   reconstruction or of the resulting information score, and a large finite
-#'   ACI obtained after a floor is a diagnostic, not a result. A realised
-#'   observation-noise Gram whose reciprocal condition number falls below
+#' @param regularize How to handle a computed covariance that is not positive definite
+#'   (that is, has a non-positive eigenvalue). `NULL` reads the session option
+#'   `aci.regularize`. When unset, the default is `"none"`. `"none"` stops with
+#'   `aci_error_covariance_not_spd`, naming the affected calculation, grid
+#'   index and time. `"floor"` uses [spd_floor()] to adjust a finite covariance
+#'   by raising eigenvalues below a small positive threshold. Non-finite
+#'   covariances can still cause the calculation to stop. Adjustments are
+#'   recorded in `meta$regularization`: `policy` records the setting, `fired`
+#'   says whether adjustments occurred, `n_events` counts them, and `sites`
+#'   records where. One `aci_warn_regularized` per call identifies the first
+#'   adjustment. This changes the computed uncertainty and does not establish
+#'   accuracy. A large ACI value after an adjustment is not by itself evidence
+#'   of a strong influence.
+#'   The observation-noise Gram `gxx` is the covariance per unit time of the
+#'   process noise in the observed dynamics, `Sx1 %*% t(Sx1) + Sx2 %*% t(Sx2)`.
+#'   It is not additional sensor-error covariance. A reciprocal condition
+#'   number below
 #'   1e-12 at an interval start raises `aci_error_gram_path`, a subclass of
 #'   `aci_error_gram`, naming the grid index, the time and the `rcond`; that
-#'   check runs before any covariance policy, so `regularize = "floor"` does
-#'   not bypass it. It is a conditioning test, not a noise-floor test:
+#'   check runs before covariance adjustments, so `regularize = "floor"` does
+#'   not bypass it. It tests numerical conditioning, not the noise amplitude:
 #'   `rcond()` is invariant under a uniform rescaling of the Gram, so for a
 #'   one-dimensional observed state the mathematical reciprocal condition number
 #'   of every positive Gram is 1. Small positive noise can therefore pass;
 #'   condition estimation can also fail at extreme floating-point scales.
 #'   Depending on the coupling and time step, explicit integration may fail,
 #'   while implicit integration can return finite positive covariances without
-#'   a warning or regularization event. Such a return does not establish that
+#'   a warning or covariance adjustment. Such a return does not establish that
 #'   the step resolves the covariance dynamics. Assess sensitivity to time
-#'   resolution when observation noise is small relative to the coupling.
-#'   Regularization events record applied covariance corrections, not all
+#'   resolution when process noise in the observed variables is small relative
+#'   to the coupling. The regularization record counts covariance adjustments,
+#'   not all
 #'   sources of numerical error. A large reduction in uncertainty can also be
 #'   valid for a sufficiently informative observation model; no additional
 #'   noise-scale or variance-drop threshold is imposed.
@@ -508,7 +534,8 @@ as.data.frame.da_path_gaussian <- function(x, ...) {
 #'   `Inf` or `NaN` raises `aci_error_nonfinite` naming the quantity, the grid
 #'   index and the time.
 #' @param loglik `TRUE` (the default) accumulates the predictive
-#'   log-likelihood into `meta$loglik`. `FALSE` skips that work; the filter
+#'   log-likelihood into `meta$loglik`: the sum of log densities assigned to
+#'   the observed increments by the filter's predictions. `FALSE` skips that work. The filter
 #'   moments are unchanged and `meta$loglik` is `NULL`. The likelihood is not
 #'   used by ACI, so `FALSE` is the cheaper choice when only the state estimate
 #'   is wanted.
@@ -540,9 +567,11 @@ aci_filter.cgns_model <- function(model, obs, init = NULL, conditional = NULL,
 #' @param conditional Optional `aci_conditional_spec` selecting a
 #'   conditional ACI
 #'   reduction; see [aci_conditional()].
-#' @param init Optional list with the initial hidden `mean` and `cov`. Any
-#'   other entry is an error, except `source`, which a stored `meta$init`
-#'   carries.
+#' @param init Initial Gaussian prior at the first observation time, supplied
+#'   as a list with mean vector `mean` and covariance matrix `cov`. See
+#'   [aci_filter()]. If `filter` is supplied, its stored prior is used and any
+#'   explicit `init` must agree with it. Other entries are errors, except
+#'   `source`, which is carried by a stored `meta$init`.
 #' @param stepper Either `"explicit"` or `"implicit"`.
 #' @param nsub Positive whole number of sub-steps taken per observation.
 #' @param force_validate `FALSE` (the default) lets a `filter` that
@@ -551,14 +580,14 @@ aci_filter.cgns_model <- function(model, obs, init = NULL, conditional = NULL,
 #'   re-validation of its covariances. Any other supplied path, including one
 #'   that has been through `saveRDS()`, is validated in full as before. `TRUE`
 #'   validates unconditionally. The smoother result is the same either way.
-#' @param regularize Covariance policy for this call; see [aci_filter()]. One
-#'   record covers the whole call, so a filter recomputed here and the backward
-#'   recursion that consumes it share the `meta$regularization` on the returned
-#'   smoother, and one `aci_warn_regularized` covers both. A supplied `filter`
-#'   that took a floor adds its events to that record, which then reads policy
-#'   `"floor"`. Flooring changes the
-#'   numerical covariance so that the recursion can continue; it establishes
-#'   nothing about the accuracy of the resulting reconstruction.
+#' @param regularize Covariance adjustment setting. See [aci_filter()]. The
+#'   returned `meta$regularization` records adjustments made while computing
+#'   the filter and smoother. It also includes earlier adjustments recorded
+#'   on a supplied `filter`. The combined record then has `policy = "floor"`,
+#'   even when this call uses `regularize = "none"` and permits no new
+#'   adjustments. A call with new or inherited adjustments raises one
+#'   `aci_warn_regularized`. These changes to the computed covariance do not
+#'   establish the accuracy of the reconstruction.
 #' @export
 aci_smoother.cgns_model <- function(model, obs, filter = NULL,
                                     conditional = NULL,
@@ -619,20 +648,21 @@ aci_smoother.cgns_model <- function(model, obs, filter = NULL,
 #' @param conditional Optional `aci_conditional_spec` selecting a
 #'   conditional ACI
 #'   reduction; see [aci_conditional()].
-#' @param init Optional list with the initial hidden `mean` and `cov`. Any
-#'   other entry is an error, except `source`, which a stored `meta$init`
-#'   carries.
-#' @param regularize Covariance policy for this call; see [aci_filter()]. One
-#'   record covers the whole call, and is returned in `meta$regularization`; a
-#'   call in which a floor fires also raises one `aci_warn_regularized`. A
-#'   supplied `filter` that took a floor adds its events to that record, which
-#'   then reads policy `"floor"`, and the call warns.
-#'   Flooring changes the numerical covariance so that the recursion can
-#'   continue; it establishes nothing about the accuracy of the resulting
-#'   reconstruction.
-#'   At a finite lag the policy also applies to each anchor's fixed-lag
-#'   covariance, the sum of the updates within its window, which can fail to
-#'   be positive definite when every update passes.
+#' @param init Initial Gaussian prior at the first observation time, supplied
+#'   as a list with mean vector `mean` and covariance matrix `cov`. See
+#'   [aci_filter()]. If `filter` is supplied, its stored prior is used and any
+#'   explicit `init` must agree with it. Other entries are errors, except
+#'   `source`, which is carried by a stored `meta$init`.
+#' @param regularize Covariance adjustment setting. See [aci_filter()]. The
+#'   returned `meta$regularization` includes adjustments made in this call
+#'   and earlier ones recorded on a supplied `filter`. Inherited adjustments
+#'   set the combined record's `policy` to `"floor"`, even if this call uses
+#'   `regularize = "none"` and permits no new adjustments. A call with new or
+#'   inherited adjustments raises one `aci_warn_regularized`. An adjustment
+#'   does not establish the accuracy of the reconstruction.
+#'   The setting also applies to the accumulated covariance for each
+#'   requested lag window. That covariance can fail the positive-definiteness
+#'   check even when the individual updates passed.
 #' @param force_validate `FALSE` (the default) lets a `filter` that
 #'   [aci_filter()] produced for this same run, unaltered since, skip per-step
 #'   re-validation, as in [aci_smoother()].
@@ -752,47 +782,67 @@ aci_online.stochastic_model <- function(model, obs, lag, ...)
 }
 
 
-#' Finite-lag divergence table
+#' Divergences across observation lags
 #'
-#' Builds the table of finite-lag divergences consumed by the causal
-#' influence range estimators. A lag table uses the complete online Theorem 3
-#' smoother as its reference. That reference costs O(N) time-point work; table
+#' Builds the lag table used to calculate causal influence ranges. Each row
+#' holds one hidden-state time fixed and compares its reconstruction using
+#' the complete record with reconstructions using observations through later
+#' cutoffs. The entries are the relative entropy of the complete-record
+#' distribution from the distribution using observations through each cutoff.
+#' The reference is the complete online Theorem 3 smoother. Its calculation
+#' costs O(N) work for N observation intervals. Table
 #' construction then costs work proportional to the retained lag cells, with
 #' O(N^2) cells for a full table in the worst case.
 #'
-#' The reference inherits the range of that scheme. The section on it in
-#' [aci_online()] describes the `aci_warn_leading_order` warning.
+#' The reference uses the numerical approximation described in [aci_online()],
+#' including its limitations and the `aci_warn_leading_order` diagnostic.
 #'
 #' @param model A `cgns_model` object.
 #' @param obs An observed trajectory, or anything [as_obs()] accepts.
-#' @param mode Either `"forward"` or `"full"`, selecting which cells are
-#'   retained.
-#' @param tol Non-negative tolerance below which a row is frozen by the
-#'   adaptive storage rule; 0 turns freezing off.
-#' @param window Number of consecutive steps a row must stay below `tol` before
-#'   it is frozen.
-#' @param max_lag Maximum positive lag retained, or `Inf` for no cap.
-#' @param filter Optional precomputed filter path.
-#' @param smoother Optional precomputed smoother path.
+#' @param mode `"forward"` allows adaptive truncation. `"full"` retains every
+#'   row through the end of the record, ignores `tol` and `window`, and
+#'   requires `max_lag = Inf`.
+#' @param tol Non-negative threshold for the current divergence plus a
+#'   heuristic estimate of the remaining tail. Once the test passes for
+#'   `window` consecutive eligible steps, no more cells are retained in that
+#'   row. Zero disables this rule, but does not remove a finite `max_lag` cap.
+#' @param window Positive whole number of consecutive eligible steps required by
+#'   the `tol` rule.
+#' @param max_lag Maximum positive lag retained, in observation steps: a
+#'   positive whole number, or `Inf` for no cap.
+#' @param filter Optional precomputed filter path from the same model,
+#'   observations, prior and conditional specification. A filter using an
+#'   implicit stepper or more than one step per interval is recomputed with a
+#'   warning, using its stored prior.
+#' @param smoother Optional precomputed complete smoother path from the same
+#'   calculation. A backward-equation smoother is recomputed using Theorem 3,
+#'   with a warning. An `aci_online()` path is not accepted here. Its kind is
+#'   `"online"`, including when `lag = Inf`.
 #' @param conditional Optional `aci_conditional_spec`; see [aci_conditional()].
-#' @param init Optional list with the initial hidden `mean` and `cov`. Any
-#'   other entry is an error, except `source`, which a stored `meta$init`
-#'   carries.
+#' @param init Initial Gaussian prior at the first observation time, supplied
+#'   as a list with mean vector `mean` and covariance matrix `cov`. See
+#'   [aci_filter()]. If `filter` is supplied, its stored prior is used and any
+#'   explicit `init` must agree with it. Other entries are errors, except
+#'   `source`, which is carried by a stored `meta$init`.
 #' @param stepper Must be `"explicit"`; any other value raises
 #'   `aci_error_stepper`.
 #' @param nsub Must be 1; any other value raises `aci_error_stepper`.
-#' @param regularize Covariance policy for this call; see [aci_filter()]. One
-#'   record covers the filter, the Theorem 3 reference smoother and every
-#'   relative-entropy denominator the table forms, and is returned in
-#'   `meta$regularization`; a call in which a floor fires also raises one
-#'   `aci_warn_regularized`. A supplied `filter` that took a floor adds its
-#'   events to that record, which then reads policy `"floor"`, and the call
-#'   warns. [aci()] and [aci_range()] carry a table's record and do not warn
-#'   again. Flooring changes the numerical covariance so that
-#'   the recursion can continue; it establishes nothing about the accuracy of
-#'   the divergences the table stores or of anything reduced from them.
+#' @param regularize Covariance adjustment setting. See [aci_filter()]. One
+#'   `meta$regularization` record covers the filter, reference smoother and
+#'   covariance matrices used in the divergence calculations. If a supplied
+#'   filter carries earlier adjustments, they are included and the combined
+#'   record has `policy = "floor"`, even when this call permits no new
+#'   adjustments. New or inherited adjustments raise one
+#'   `aci_warn_regularized`. Reusing the finished table in [aci()] or
+#'   [aci_range()] carries its record without repeating this warning.
+#'   Covariance adjustments do not establish the accuracy of the divergences
+#'   or the ranges calculated from them.
 #' @param ... Must be empty; unused arguments are an error.
-#' @returns An object of class `lag_table`.
+#' @returns An object of class `lag_table`, with times `t`, observation step
+#'   `dt`, retained divergence `rows`, and maximum retained lag `L` in
+#'   observation steps for each row. `diag` contains the lag-zero divergences.
+#'   `tailbnd` contains heuristic tail estimates, not certified error bounds.
+#'   Use [lt_diag()], [lt_row()] and [lt_tail_bound()] to read these values.
 #'
 #' @references
 #' Andreou, M. and Chen, N. (2026). Bridging prediction and attribution:
@@ -927,9 +977,12 @@ lt_diag <- function(x) {
 #' @param x A `lag_table` object.
 #' @param j Integer index of the anchor time.
 #' @param pad Either `"zero"` or `"na"`, the value used for cells the table did
-#'   not retain.
-#' @returns Numeric vector of divergences at lags 0, 1, 2, and so on; the
-#'   first element is the anchor's zero-lag divergence.
+#'   not retain. Use `"na"` to distinguish omitted cells from divergences that
+#'   were actually computed as zero.
+#' @returns Numeric vector of divergences at lags of 0, 1, 2, and so on
+#'   observation steps, through the end of the record. Multiply these lag
+#'   indices by `x$dt` for elapsed time. The first element is the anchor's
+#'   lag-zero divergence.
 #'
 #' @seealso [lt_diag()], [aci_range()]
 #'
@@ -970,6 +1023,10 @@ lt_row <- function(x, j, pad = c("zero", "na")) {
 #' @param j Optional integer index of a single anchor time; `NULL` returns the
 #'   estimate at every time.
 #' @returns Numeric vector of heuristic tail estimates.
+#'
+#' @seealso [lag_table()] for retention settings and [aci_range()] for influence ranges.
+#' The advanced vignette compares truncated and complete tables under
+#' [Table storage arguments](../doc/vignette-2-advanced.html#table-storage-arguments).
 #'
 #' @examples
 #' m <- aci_dyad_model()
@@ -1027,43 +1084,50 @@ as.data.frame.lag_table <- function(x, ...) {
 
 #' Conditional ACI specification
 #'
-#' Describes which observed channels carry the causal question and which are
-#' conditioned out of it, and by which method. `aci_conditional()` describes
-#' conditional ACI masking; [aci_conditional_reduce()] is the model reduction
-#' `method = "reduce"` asks for.
+#' Specifies which observed channels are the target of the causal question
+#' and which are treated as known conditioning information. Pass the returned
+#' specification as `conditional` to the assimilation functions. `"mask"`
+#' changes the observation weights. `"reduce"` requests the model reduction
+#' described in [aci_conditional_reduce()].
 #'
-#' # Estimand
+#' # Causal question and methods
 #'
 #' Split the observed process into target and conditioning channels,
-#' `x = (x_A, x_B)`, with hidden process `y`. Conditional ACI is the estimand
-#' `y(t) -> x_A | x_B`: only the target channels `x_A` transfer information
-#' into the hidden posterior, and the conditioning channels `x_B` are
-#' conditioned upon rather than assimilated. `"mask"` realises it by giving
-#' the `x_B` innovations zero weight in the filter gain, the Riccati term and
-#' the online-smoother gain, through an observation-precision matrix supported
-#' only on the `A` block; `"reduce"` realises it by rewriting the
-#' model so `x_B` enters as a known time series (prescribed forcing). The two
-#' coincide when the `A`-`B` noise cross-block vanishes, which the reduction
-#' checks along the whole path.
+#' `x = (x_A, x_B)`, with hidden process `y`. The causal quantity, or estimand,
+#' is `y(t) -> x_A | x_B`: the influence of `y(t)` on `x_A` with `x_B`
+#' accounted for. Both methods retain the observed values of `x_B` in the
+#' model coefficients. `"mask"` gives their innovations zero weight in the
+#' state updates. An innovation is the observed change minus the change
+#' predicted by the model. `"reduce"` instead rewrites the equations so that
+#' `x_B` enters as known time series, leaving only `x_A` in the observed block.
+#'
+#' Reduction requires zero process-noise cross-covariance between `x_A` and
+#' `x_B`. The package checks this along the whole observed path. This
+#' restriction alone does not establish equivalence with masking. A sufficient
+#' case for equal update equations is mutually uncorrelated noise in the
+#' observed variables, no correlation of that noise with the hidden noise,
+#' and `first_step = "uniform"`. Numerical rounding can still differ between
+#' the two implementations.
 #'
 #' `target` names `x_A` directly, which is how the reference scripts write the
 #' question (`h_W(t) -> T_C | (u, T_E, tau, I)`,
 #' `ENSO_model_cond_ACI_h_W_unobs.m:1199-1202`). `given` names the complement
 #' `x_B`. Supply exactly one; the other side is derived.
 #'
-#' # First-slice convention
+#' # First-update convention
 #'
-#' The reference scripts fill the first slice of the observation-precision
-#' array with the full Gram inverse before the target-only overwrite, and mask
-#' only the later slices
+#' Observation precision matrices determine which observed channels update
+#' the hidden-state estimate. They are formed from the inverse covariance per
+#' unit time of the process noise in the observed dynamics. The reference
+#' scripts leave the first matrix unmasked and mask only later matrices
 #' (`ENSO_model_cond_ACI_h_W_unobs.m:1197` against `:1250`). `first_step`
-#' selects between masking every slice, `"uniform"`, and reproducing that
-#' asymmetry, `"matlab"`. It is not a round-off-level choice: on a 4001-point
+#' selects between masking every update, `"uniform"`, and leaving the first
+#' unmasked, `"matlab"`. This can affect more than numerical rounding: on a 4001-point
 #' ENSO path with `h_W` hidden and `T_C` the target it moves the step-2 filter
 #' mean by 0.108 and the peak ACI by 0.574, and the difference decays through
-#' the record rather than vanishing. It is inert wherever the mask itself is
-#' inert. `"matlab"` applies only to `"mask"`, which is where a masked
-#' precision path exists.
+#' the record instead of vanishing. If applying the mask has no effect on the
+#' updates, changing when it is first applied also has no effect.
+#' `"matlab"` applies only to `method = "mask"`.
 #'
 #' @param given Integer or character vector naming the conditioning observed
 #'   channels `x_B`. Supply this or `target`, not both.
@@ -1073,7 +1137,7 @@ as.data.frame.lag_table <- function(x, ...) {
 #' @param target Integer or character vector naming the target observed
 #'   channels `x_A`. Supply this or `given`, not both.
 #' @param first_step Either `"uniform"`, which masks the observation precision
-#'   at every step, or `"matlab"`, which leaves the first slice unmasked as the
+#'   at every step, or `"matlab"`, which leaves the first matrix unmasked as the
 #'   reference scripts do. `"matlab"` requires `method = "mask"`.
 #' @returns An object of class `aci_conditional_spec`.
 #'
@@ -1234,15 +1298,22 @@ print.aci_conditional_spec <- function(x, ...) {
 
 #' Reduce a model by prescribing the conditioning channels
 #'
-#' Rewrites a model so that the conditioning observed channels enter as known
-#' forcing rather than as observations to be assimilated, leaving the target
-#' channels as the only observed process.
-#' x_B becomes prescribed forcing in the (x_A, y) system.
+#' Rewrites a model so that the conditioning channels `x_B` enter its equations
+#' as known time series. Only the target channels `x_A` then update the hidden
+#' state `y`. The supplied values of `x_B` are looked up on the observation
+#' grid. They are not interpolated.
+#'
+#' The process noises driving `x_A` and `x_B` must have zero cross-covariance
+#' along the observed path. The function rejects a model that violates this
+#' requirement. See [aci_conditional()] for the masking alternative and the
+#' conditions under which the two methods agree.
 #'
 #' @param model A `cgns_model` object.
 #' @param obs An observed trajectory, or anything [as_obs()] accepts.
 #' @param spec A `aci_conditional_spec` object; see [aci_conditional()].
-#' @returns A list with the reduced `model` and the reduced `obs`.
+#' @returns A list with the reduced `model`, the reduced observations `obs`,
+#'   and `map`, whose entries `A` and `B` give the original column indices of
+#'   the target and conditioning channels.
 #'
 #' @seealso [aci_conditional()]
 #'

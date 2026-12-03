@@ -6,7 +6,7 @@ template:
   math-rendering: katex
 
 reference:
-- title: Assimilation and the causal measure
+- title: Reconstruction and the ACI metric
   contents:
   - aci
   - aci_filter
@@ -34,12 +34,12 @@ reference:
   - aci_simulate
   - as_obs
   - observed_trajectory
-- title: Numerical policies
+- title: Covariance checks and adjustments
   contents:
   - safe_chol
   - spd_floor
 - title: Methods
-  desc: Print, plot, coercion and simulation methods for the package's classes.
+  desc: Printing, plotting, conversion and simulation methods for package objects.
   contents:
   - print.aci_result
   - print.cir_result
@@ -57,7 +57,7 @@ reference:
   - as.data.frame.obs_traj
   - simulate.stochastic_model
 - title: Topics
-  desc: The model contract, the assimilation surface, the causal measures, and the references.
+  desc: Model requirements, filtering and smoothing, causal measures and references.
   contents:
   - model_contracts
   - assimilation_api

@@ -2,7 +2,7 @@
 % Please edit documentation in R/aci-model.R
 \name{aci_model_from_affine}
 \alias{aci_model_from_affine}
-\title{CGNS model from an affine-in-hidden drift pair}
+\title{CGNS model from drifts affine in the hidden state}
 \usage{
 aci_model_from_affine(
   f_full,
@@ -46,11 +46,15 @@ the shared Wiener channel, which introduces correlated noise.}
 An object of class \code{cgns_model}.
 }
 \description{
-Recovers the conditional-Gaussian coefficients from drift functions written
-in terms of the full state, by exact affine differencing. The supplied
-functions are checked before they are replaced by the reconstructed
-representation, so a drift that is not affine in the hidden state is
-rejected rather than silently linearised.
+Constructs a conditional-Gaussian model from the full observed and hidden
+drift functions. At each time and observed state, both drifts must be affine
+in the hidden state \code{y}: a linear function of \code{y} plus a constant.
+}
+\details{
+The function checks this form at several input values and stops with an
+error if a check fails. The drifts must have this form throughout the model,
+including at inputs not checked by the function. See \code{\link[=aci_model]{aci_model()}} for the
+state variables and noise assumptions.
 }
 \examples{
 aci_model_from_affine(

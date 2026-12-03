@@ -1,17 +1,15 @@
 ################################################################################
-## aci-kernels-scalar.R - compiled-CGNS contract and scalar proof kernels
+## aci-kernels-scalar.R - compiled CGNS representation and scalar kernels
 ################################################################################
 
 
 #' Refuse a recursion whose result is not finite (internal)
 #'
-#' The covariance policy owns positivity and finiteness of the second moment.
-#' This is the corresponding invariant on the first moment and on the
-#' likelihood accumulator, which no policy covers: a mean or a log-likelihood
-#' that has overflowed to `Inf` or `NaN` is invalid arithmetic, not a
-#' covariance that left the positive-definite cone, so the class is
-#' deliberately distinct from `aci_error_covariance_not_spd`. Used by both the
-#' scalar and the matrix kernels.
+#' The covariance guards check variances and covariance matrices. This helper
+#' checks means and the accumulated log-likelihood: a non-finite value cannot
+#' be repaired by adjusting a covariance. Both scalar and matrix kernels
+#' therefore report `aci_error_nonfinite` separately from
+#' `aci_error_covariance_not_spd`.
 #'
 #' @param quantity Name of the quantity, as it appears in the message.
 #' @param index One-based grid index at which it is first not finite.
@@ -32,8 +30,8 @@
 
 #' Construct the private compiled-CGNS representation (internal)
 #'
-#' Both generic and directed realisers terminate at this constructor so kernels
-#' see one neutral contract rather than model-specific inputs.
+#' Both generic and specialised coefficient evaluations use this constructor,
+#' so the numerical kernels receive the same array structure for every model.
 #'
 #' @param rs Output from `.resolve_nontarget()`.
 #' @param source_model Original model supplied before non-target resolution.
@@ -91,10 +89,9 @@
 #' Compile a CGNS run using an authenticated batch realiser when available
 #' (internal)
 #'
-#' This is the execution front door. Unauthenticated or modified models use
-#' the deterministic one-pass generic compiler. It is also where a model that
-#' declares its own observation set has that specification applied, so every
-#' public entry point assimilates the estimand the constructor named.
+#' Selects specialised coefficient evaluation for recognised, unmodified
+#' library models. Other models use the generic compiler. Also applies any
+#' observation set declared by the model constructor.
 #'
 #' @param model A `cgns_model`.
 #' @param obs Anything accepted by [as_obs()].
@@ -278,7 +275,8 @@
 #' Scalar equivalent of `spd_floor()` (internal)
 #'
 #' @param value One covariance value.
-#' @returns A positive scalar under the current eigenvalue-floor policy.
+#' @returns The unchanged positive variance, or a positive threshold calculated
+#'   as in `spd_floor()` when the supplied variance is non-positive.
 #' @noRd
 .scalar_spd_floor <- function(value) {
   if (!is.numeric(value) || length(value) != 1L || !is.finite(value))
@@ -359,10 +357,8 @@
         Kg * ((rate[j] - (fx[j] + Lx[j] * mu)) * h)
       R <- R + (Ly[j] * R + R * Ly[j] + gyy[j] -
         Kg * (Lx[j] * R + gyx[j])) * h
-      ## Two tests, in this order, as before: the first is reached only by a
-      ## divergent variance and aborts inside the guard, the second is the
-      ## policy. Keeping them apart rather than joining them with `||` is
-      ## worth about 1% of this kernel.
+      ## Non-finite variances always cause an error. Finite non-positive
+      ## variances are handled according to the covariance setting.
       if (!is.finite(R)) { rec$j <- j + 1L
         .cov_guard_scalar(R, rec, "filter_explicit") }
       if (R <= 0) { rec$j <- j + 1L
@@ -387,7 +383,7 @@
       MU[j + 1L] <- mu; CV[j + 1L] <- R
     }
   }
-  ## One vector test after the recursion rather than one scalar test per step:
+  ## One vector test after the recursion instead of one scalar test per step:
   ## this is the shortest kernel in the package, and the whole-path form costs
   ## about a fortieth of the in-loop form while naming the same first index.
   if (!all(is.finite(MU))) {
@@ -410,7 +406,7 @@
     bundle, filter_mean, filter_cov, rec = .aci_reg_for(NULL, bundle$t)) {
   s <- bundle$scalar; dt <- bundle$dt; ll <- 0
   ## Hot-loop bindings, as in the filter. The four vectors are looked up once
-  ## rather than once per grid point; the arithmetic and its order are
+  ## instead of once per grid point. The arithmetic and its order are
   ## untouched, so the accumulation is the same additions in the same sequence.
   rate <- s$rate; fx <- s$fx; Lx <- s$Lx; gxx <- s$gxx
   for (j in seq_len(bundle$N)) {
@@ -424,9 +420,8 @@
     w <- iota0 / ch
     ll <- ll - 0.5 * w * w - log(ch) - 0.5 * log(2 * pi)
   }
-  ## Defence in depth: a finite mean and a positive finite innovation variance
-  ## give a finite term, so with the filter guard in place this is a
-  ## post-condition.  The index reported is the first scored interval whose
+  ## Finite inputs can still overflow during likelihood arithmetic.
+  ## The index reported is the first scored interval whose
   ## input moments are not finite, and the last scored interval when the
   ## accumulation itself overflowed on finite inputs.
   if (!is.finite(ll)) {
@@ -450,7 +445,7 @@
 #'   likelihood kernel entirely and leaves `meta$loglik` unset; the state
 #'   recursion is untouched.
 #' @param regularize Covariance policy, or a recorder shared with the caller.
-#' @returns A contract-shaped `da_path_gaussian` filter.
+#' @returns A `da_path_gaussian` filter with the standard result fields.
 #' @noRd
 .cgns_filter_scalar <- function(bundle, init = NULL, nsub = 1L,
                                 validate = TRUE, loglik = TRUE,
@@ -460,7 +455,7 @@
     .validate_compiled_cgns(bundle, conditional = bundle$conditional,
                             scalar = TRUE)
   ## The range test precedes the integrality test, and the integrality test is
-  ## `%% 1` rather than `as.integer()`: coercing above the integer range
+  ## `%% 1` instead of `as.integer()`: coercing above the integer range
   ## returns NA with a base warning, which is the coercion this check exists
   ## to protect.  `%%` also leaves nsub = TRUE accepted, which trunc() and
   ## floor() would not.
@@ -562,7 +557,7 @@
 #' @param filter A compatible filter path.
 #' @param validate Validate a user-supplied path; trusted same-run paths may skip.
 #' @param regularize Covariance policy, or a recorder shared with the caller.
-#' @returns A contract-shaped `da_path_gaussian` smoother.
+#' @returns A `da_path_gaussian` smoother with the standard result fields.
 #' @noRd
 .cgns_smoother_scalar <- function(bundle, filter, validate = TRUE,
                                   regularize = NULL) {
@@ -824,7 +819,7 @@
 }
 
 
-#' Complete private scalar ACI proof path (internal)
+#' Complete ACI calculation using the scalar kernels (internal)
 #'
 #' @param bundle A scalar `compiled_cgns` object.
 #' @param init Optional Gaussian prior.

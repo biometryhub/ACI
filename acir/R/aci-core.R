@@ -23,15 +23,24 @@
 #' Gaussian relative entropy
 #'
 #' Relative entropy of one multivariate Gaussian from another, optionally split
-#' into its signal and dispersion parts.
+#' into its signal (difference in means) and dispersion (difference in
+#' covariances) parts. The orientation is the first distribution, `p`, relative
+#' to the second, `q`.
 #'
-#' Public KL values never apply a covariance ridge; callers wanting
-#' regularisation opt in explicitly with [spd_floor()]. andreou2026cir
+#' For ACI, supply the smoother as `p` and the filter as `q`. Their means and
+#' covariances must describe the same hidden variables in the same order and
+#' at the same time, under the same model, initial distribution and observation
+#' record. Comparing arbitrary Gaussian distributions computes relative entropy
+#' but does not establish an ACI interpretation.
+#'
+#' Both covariance matrices must be symmetric and positive definite. The
+#' function stops on invalid input without automatically changing it. Callers
+#' can explicitly adjust a covariance with [spd_floor()], but the score then
+#' describes the adjusted distributions. andreou2026cir
 #' (Section 2.2, closing paragraph) states that regularization is expected
-#' only in the degenerate limit, which is the published basis for this
-#' function's strictness. The state recursions are strict by default too, and
-#' regularise only when a call asks for it with `regularize = "floor"`; see
-#' [aci_filter()].
+#' only in the degenerate limit. The assimilation functions also stop on
+#' invalid covariances by default. `regularize = "floor"` allows adjustments
+#' during those calculations. See [aci_filter()].
 #'
 #' The dispersion part is `O(delta^2)` in `delta = R_p / R_q - 1`, and this
 #' function evaluates it in the trace and log-difference form
@@ -58,8 +67,9 @@
 #' @param R_q Covariance matrix of the second distribution.
 #' @param decompose `TRUE` to return the signal and dispersion parts alongside
 #'   the total.
-#' @returns A named numeric vector with the `total` and, when `decompose` is
-#'   `TRUE`, the `signal` and `dispersion` parts.
+#' @returns With `decompose = TRUE`, a named numeric vector with `total`,
+#'   `signal` and `dispersion`. Otherwise returns the total as one number. All values
+#'   are in nats (natural logarithms).
 #'
 #' @seealso [aci_metric()], [aci()]
 #'
@@ -126,8 +136,10 @@ aci_metric_pair <- function(mu_p, R_p, mu_q, R_q, decompose = TRUE) {
 #' Gaussian relative entropy along a pair of paths
 #'
 #' Evaluates the relative entropy at every time of two assimilation paths on a
-#' common grid. Gaussian relative entropy is oriented as smoother relative to
-#' filter.
+#' common grid. For ACI, supply the smoother as `p` and the filter as `q`.
+#' Both paths must describe the same hidden variables in the same order, using
+#' the same model, initial distribution and observation record. The function
+#' checks compatible dimensions and times, not those scientific assumptions.
 #'
 #' For a one-dimensional hidden state, dispersion is evaluated as
 #' `0.5 * ((r - 1) - log(r))`, where \code{r = R_p / R_q}. Taking the logarithm
@@ -148,16 +160,19 @@ aci_metric_pair <- function(mu_p, R_p, mu_q, R_q, decompose = TRUE) {
 #' Signals that exceed the rounding range of double precision remain infinite.
 #' This fallback does not apply to [aci_metric_pair()] or multivariate paths.
 #'
-#' @param p A `da_path_gaussian` object, the integrating distribution.
-#' @param q A `da_path_gaussian` object on the same time grid.
+#' @param p A `da_path_gaussian` object, the smoother path for ACI.
+#' @param q A `da_path_gaussian` object on the same time grid, the filter path
+#'   for ACI. Relative entropy is computed as `p` relative to `q`.
 #' @param decompose `TRUE` to return the signal and dispersion parts alongside
 #'   the total.
 #' @returns A data frame with the time column `t` and either `total` alone or
-#'   `total`, `signal` and `dispersion`. `aci_metric()` keeps no regularization
-#'   record of its own: it scores the paths it is given, so a score computed
-#'   from floored moments is itself regularized without saying so. Read
-#'   `p$meta$regularization` and `q$meta$regularization` for the record the
-#'   input paths were computed under.
+#'   `total`, `signal` and `dispersion`. The metric columns are in nats
+#'   (natural logarithms).
+#'   `aci_metric()` scores the supplied means and covariances and keeps no
+#'   record of covariance adjustments itself. If either input covariance was
+#'   adjusted, the score describes those modified distributions. Read
+#'   `p$meta$regularization` and `q$meta$regularization` for the settings and
+#'   adjustments recorded when the input paths were computed.
 #'
 #' @seealso [aci_metric_pair()], [aci()]
 #'
@@ -255,29 +270,32 @@ aci_metric <- function(p, q, decompose = TRUE) {
 #' Assimilative causal inference
 #'
 #' Runs the filter and smoother for a model and observed record and scores each
-#' time by the relative entropy of the smoother from the filter. A normal
-#' `aci()` call uses the supplied-code backward-ODE headline smoother, including
-#' its correlated-noise correction, independently of `keep`. [lag_table()] and
-#' `aci(table = ...)` instead use the complete online Theorem 3 smoother;
-#' their finite-grid diagonal can therefore differ from headline ACI.
+#' time by the relative entropy of the smoother from the filter. By default,
+#' `aci()` uses [aci_smoother()], which numerically integrates the backward
+#' smoothing equations, including the correlated-noise correction, independently
+#' of `keep`. [lag_table()] and `aci(table = ...)` instead use the online
+#' Theorem 3 smoother with the complete record. Their values at lag zero can
+#' therefore differ from default ACI at a finite time step.
 #'
 #' ACI is measured under the model, prior and observation record supplied to
-#' it: it scores how much the later observed record sharpens the hidden-state
-#' reconstruction those inputs imply, and does not test whether they are
-#' correct. The per-time value is in nats; a record-length total is in nats
-#' times model time. A positive value alone is not an empirically identified
-#' causal effect, an intervention effect or a significance statement, and it
-#' carries the discretisation. On a structurally independent Brownian null
+#' it. The prior specifies initial uncertainty about the hidden state before
+#' assimilation. ACI scores how much the later observations change the
+#' reconstructed mean and covariance. Each value is in nats, the information units
+#' obtained with natural logarithms. Summing the values and multiplying by the time
+#' step gives an integrated value in nats times model time. A positive value alone
+#' is not an empirically identified causal effect, an intervention effect or a
+#' significance statement. Numerical error can also produce a positive value.
+#' On a structurally independent Brownian null
 #' (`dx = dW1`, `dy = dW2`, uncoupled in both directions) with prior variance
 #' 1, one observed interval of length `dt`, the observed path `x(t) = 2t`, the
-#' explicit stepper at `nsub = 1` and `regularize = "none"`, the headline
+#' explicit stepper at `nsub = 1` and `regularize = "none"`, the default
 #' backward smoother returns 1.0135e-4 nats at `dt = 0.1` and 2.4419e-8 at
 #' `dt = 0.0125`. The same null returns much larger values at a step that is
 #' coarse against the prior and process variance scales: at prior variance 0.1
 #' and `dt = 0.07` it returns 1.4660115 nats, which `nsub = 20` reduces to
 #' 0.0140779. Every one of those runs is positive definite and finite and
-#' records zero floor events, so positive-definite, finite output with no
-#' floor event does not certify that the step resolved the problem.
+#' needs no covariance adjustment, so finite, positive-definite output does not
+#' certify that the time step resolved the problem.
 #'
 #' A larger `nsub` does not take that null's value to 0; see the section
 #' "Sub-steps and steppers" in [aci_filter()].
@@ -288,38 +306,45 @@ aci_metric <- function(p, q, decompose = TRUE) {
 #'   engine for a conditional-Gaussian model.
 #' @param conditional Optional `aci_conditional_spec`; see [aci_conditional()].
 #' @param table Optional precomputed `lag_table`, whose online diagonal is used
-#'   in place of the headline smoother. The table fixes `stepper`, `nsub` and
+#'   in place of the default smoother. The table fixes `stepper`, `nsub` and
 #'   `regularize` when [lag_table()] builds it, so supplying any of them with
 #'   `table` is an error; give them to [lag_table()].
 #' @param keep One of `"paths"`, `"table"` or `"none"`, selecting which objects
 #'   are retained on the result. It does not select a smoother.
 #' @param decompose `TRUE` to retain the signal and dispersion parts.
-#' @param init Optional list with the initial hidden `mean` and `cov`. Any
-#'   other entry is an error, except `source`, which a stored `meta$init`
-#'   carries.
+#' @param init Optional list with the Gaussian prior's initial hidden `mean`
+#'   and `cov`, describing the state estimate and its uncertainty before
+#'   assimilation. Any other entry is an error, except `source`, which a stored
+#'   `meta$init` carries.
 #' @param stepper Either `"explicit"` or `"implicit"`.
 #' @param nsub Positive whole number of sub-steps taken per observation.
-#' @param regularize Covariance policy for this call; see [aci_filter()]. One
-#'   record covers the filter, the smoother and any table this call builds, and
-#'   is returned in `meta$regularization`. Flooring changes the numerical
-#'   covariance so that the recursion can continue; it establishes nothing
-#'   about the accuracy of the reconstruction or of the resulting information
-#'   score, and a large finite ACI obtained after a floor is a diagnostic, not
-#'   a result.
+#' @param regularize Covariance adjustment setting. See [aci_filter()].
+#'   `"none"` stops when a covariance fails the numerical checks. `"floor"`
+#'   allows covariance adjustments so that the calculation can continue.
+#'   One record covers the filter, smoother and any table this call builds,
+#'   and is returned in `meta$regularization`. An adjustment does not establish
+#'   the accuracy of the reconstruction or information score. Large finite
+#'   values obtained after an adjustment require investigation.
 #' @param loglik `TRUE` (the default) accumulates the predictive
 #'   log-likelihood on the internal filter, where `keep = "paths"` exposes it as
 #'   `paths$filter$meta$loglik`. ACI itself never uses it, so `FALSE` skips that
 #'   work and leaves `paths$filter$meta$loglik` `NULL`; every ACI quantity is
 #'   unchanged.
 #' @param ... Must be empty; unused arguments are an error.
-#' @returns An object of class `aci_result`. Its `meta` records `stepper` and
+#' @returns An object of class `aci_result` with observation times `t` and ACI
+#'   values `aci` in nats. With `decompose = TRUE`, `signal` and `dispersion`
+#'   give the contributions from differences in means and covariances.
+#'   Its `meta` records `stepper` and
 #'   `nsub`, the integration settings the filter and smoother ran under
 #'   (`"explicit"` and `1L` for a result built on a reused table, which is
 #'   what [lag_table()] admits), beside `engine`, `smoother_scheme` and
 #'   `regularization`. [aci_range()] reads those two fields when the result
 #'   kept no paths; see its help for what it then reports.
 #'
-#' @seealso [aci_range()], [lag_table()], [aci_metric()]
+#' @seealso [aci_model()] for model requirements, [aci_metric()] for the metric,
+#'   and [aci_range()] and [lag_table()] for influence ranges. The
+#'   [introductory vignette](../doc/vignette-1-intro.html) gives a worked example
+#'   from model and observations to reconstruction, ACI and influence range.
 #'
 #' @examples
 #' m <- aci_dyad_model()
@@ -844,8 +869,12 @@ print.cir_result <- function(x, ...) {
 
 #' Causal influence range
 #'
-#' Summarizes the duration of influence on the discrete time grid, forward from
-#' each anchor time. A finite adaptive table is labelled
+#' Summarizes how long the hidden state at each target time influences the
+#' future observed process under the supplied model. Target times are called
+#' anchors. Each lag table row keeps that hidden-state time fixed and compares
+#' the smoother using the complete record with smoothers
+#' using progressively more future observations. The range is computed on the
+#' discrete time grid. A finite adaptive table is labelled
 #' `objective_on_truncated_table`; its `tail_bound` field is a heuristic tail
 #' estimate and must not be interpreted as a certified error bound. It is a
 #' diagnostic under the retained record, not a guarantee about the cells the
@@ -860,7 +889,7 @@ print.cir_result <- function(x, ...) {
 #' backward label.
 #'
 #' @section Integration settings and provenance:
-#' The lag-table recursions are defined for the explicit single-step filter
+#' The lag table recursions are defined for the explicit single-step filter
 #' and smoother. An `aci_result` computed with `stepper = "implicit"` or
 #' `nsub > 1` therefore has its range computed from a recomputed explicit
 #' single-step filter and smoother, under the result's own prior. Each
@@ -870,10 +899,9 @@ print.cir_result <- function(x, ...) {
 #' the table; [aci_range()] later reports reuse of that explicit single-step
 #' table without recomputing it. Older table results can supply their settings
 #' through the retained filter. With the same model, observations, initial
-#' distribution, covariance policy, lag-table tolerance and range arguments,
-#' all routes use the explicit single-step construction. Floating-point
-#' rounding may differ between retained and streamed calculations.
-#' A result
+#' distribution, covariance adjustment setting, lag table tolerance and range
+#' arguments, all routes use the explicit single-step construction. Numerical
+#' rounding may differ between retained and streamed calculations. A result
 #' saved by acir 0.2.0 or earlier with `keep = "none"` records no settings,
 #' so it cannot report that provenance and is treated as the explicit
 #' single-step result it may not be.
@@ -882,6 +910,25 @@ print.cir_result <- function(x, ...) {
 #' @param direction `"forward"`, the only direction in this release. See above.
 #' @param ... Arguments passed to methods.
 #' @returns An object of class `cir_result` with `direction` `"forward"`.
+#'   Its main fields are `t` (anchor times), `tau` (ranges in model time units),
+#'   `M` (the largest divergence in each retained row, in nats) and `status`
+#'   (the diagnostic labels described below). `tau` summarizes duration.
+#'   `M` summarizes strength. With default settings, `tau` averages the
+#'   subjective range over thresholds from zero to `M`. Interpret a range
+#'   together with its strength, available horizon and covariance adjustment
+#'   record in `meta$regularization`.
+#'
+#' @section Status:
+#' The labels are checked in this order. `"insufficient"` means fewer than
+#' three observation times are available, including the anchor. It does not
+#' itself mask the range. `"below_threshold"` means `M` is below the strength
+#' threshold selected by `min_M` (the automatic threshold when `min_M = NULL`).
+#' `"censored"` means the last
+#' divergence above that threshold lies in the second half of the available
+#' row, or a row cut by `max_lag` ends above it. This flags possible sensitivity
+#' to the available horizon. It is not a certified lower bound for a longer
+#' record. `"resolved"` means none of these conditions applies, not that the
+#' calculation or scientific assumptions have been validated.
 #'
 #' @references
 #' Andreou, M. and Chen, N. (2026). Bridging prediction and attribution:
@@ -889,7 +936,9 @@ print.cir_result <- function(x, ...) {
 #' causal inference. arXiv:2510.21889v2, 4 August 2026.
 #' \doi{10.48550/arXiv.2510.21889}
 #'
-#' @seealso [lag_table()]
+#' @seealso [lag_table()] for retention settings. The advanced vignette compares
+#'   truncated and complete tables under
+#'   [Table storage arguments](../doc/vignette-2-advanced.html#table-storage-arguments).
 #'
 #' @examples
 #' m <- aci_dyad_model()
@@ -921,8 +970,9 @@ aci_range <- function(x, direction = c("forward", "backward"), ...)
 #' @describeIn aci_range Forward range from a precomputed lag table.
 #' @param method The objective functional. `"exact"` is the definitional
 #'   objective range, the subjective range averaged over every threshold;
-#'   reading the range off the running maximum makes that average a finite
-#'   sum, `dt * sum(suffix max) / M`, with no quadrature error. That is exact
+#'   at each cell, the suffix maximum is the largest divergence at that or any
+#'   later cell. These maxima give the finite sum `dt * sum(suffix max) / M`,
+#'   with no quadrature error. That is exact
 #'   for its discrete counting functional on the retained grid; it is not exact
 #'   continuous-time inference. `"l1_linf"` is the efficient ratio the ACI
 #'   reference script computes, `dt * integral(row) / M`. They are different
@@ -932,17 +982,16 @@ aci_range <- function(x, direction = c("forward", "backward"), ...)
 #'   default `quadrature = "simpson"` they still differ. On `c(1, 0.5, 0)` with
 #'   `M = 1` the objective is `1.5 * dt`, the summed ratio `1.5 * dt` and the
 #'   Simpson ratio `1 * dt`.
-#' @param epsilon Optional numeric vector of finite non-negative
-#'   thresholds at which
-#'   the subjective range is also reported. Its read-out convention is set by
-#'   `convention`. This vector reports thresholds and nothing else; the
-#'   MATLAB-compatibility quadrature takes its nodes from `epsilon_grid`, a
-#'   separate argument, so that one vector is never asked to do both jobs.
-#' @param min_M Either `"auto"` or one finite non-negative number; ranges whose
-#'   strength falls below it are masked. It also sets the strength floor the
-#'   `status` vocabulary is judged against, and `min_M = NULL` turns off the
-#'   masking but not the status, which then falls back to the
-#'   `aci.cir_min_strength` option.
+#' @param epsilon Optional numeric vector of finite non-negative thresholds
+#'   at which the subjective range is also reported. Its reporting convention
+#'   is set by `convention`. The MATLAB-compatibility quadrature instead takes
+#'   its integration nodes from the separate `epsilon_grid` argument.
+#' @param min_M Minimum strength in nats: `"auto"` reads the
+#'   `aci.cir_min_strength` option (default `1e-5`). A finite non-negative
+#'   number sets it directly. Ranges with `M` below this threshold are masked.
+#'   This threshold concerns influence strength, not covariance adjustment.
+#'   It also supplies the threshold for `status`. `min_M = NULL` disables
+#'   masking, while `status` still uses the automatic threshold.
 #' @param masked_value What a masked range reports: `"na"` (the default) keeps
 #'   the masking visible as `NA`; `"zero"` follows andreou2026cir Remarks B.4
 #'   and C.4 and the FBCIR scripts, which set the length to 0. The paper's
@@ -958,7 +1007,7 @@ aci_range <- function(x, direction = c("forward", "backward"), ...)
 #'   a finite sum, so there is no time-axis quadrature to choose and
 #'   `"simpson"` and `"sum"` return the same exact value; `"matlab_eps_grid"`
 #'   instead reproduces the reference script's `defn_objective_CIR`, a Simpson
-#'   quadrature of the subjective read-out over the threshold grid
+#'   quadrature of the subjective range over the threshold grid
 #'   `epsilon_grid`.
 #'   `"matlab_eps_grid"` is defined for `method = "exact"` only.
 #' @param simpson_close Closing rule for the leftover interval when a grid has
@@ -967,26 +1016,26 @@ aci_range <- function(x, direction = c("forward", "backward"), ...)
 #'   code; `"trapezoid"` is the rule `aci`, the predecessor of `acir`, used up to
 #'   version 0.0.20, and reproduces the results it reported. Odd-length grids
 #'   are unaffected.
-#' @param anchors Optional whole numbers indexing the anchor times to report;
-#'   `NULL` (the default) reports every anchor time. Only the requested rows
-#'   are formed and reduced, so a handful of anchors on a long record costs a
-#'   fraction of the whole-record computation. The result is subset to the
-#'   anchors asked for, in the order asked for, and records them in
-#'   `meta$anchors`.
-#' @param convention The subjective read-out. `"count"` (the default) is the
+#' @param anchors Optional distinct observation-row indices in
+#'   `1:length(x$t)`, not time values. `NULL` (the default) reports every anchor.
+#'   From an ACI result without a retained table, only the requested rows are
+#'   computed and reduced. From an existing table, only their ranges are
+#'   computed. The table has already been built. Results follow the requested
+#'   order and record the indices in `meta$anchors`.
+#' @param convention The reporting convention for the subjective range.
+#'   `"count"` (the default) is the
 #'   ACI reference script's `subj_CIR_idx * dt`, the 1-based index of the last
 #'   exceedance times the step. `"lag_time"` is andreou2026cir eq. G.7, the lag
 #'   time of that exceedance with the first cell at lag 0, one grid step below.
 #'   Cells with no exceedance report 0 under both. The objective range is not
-#'   affected: `"exact"` and `"matlab_eps_grid"` both average the counting
-#'   read-out, which is the convention the definition is written in.
+#'   affected: `"exact"` and `"matlab_eps_grid"` both average the range under
+#'   the counting convention used in the definition.
 #' @param epsilon_grid Threshold quadrature nodes for
 #'   `quadrature = "matlab_eps_grid"`, strictly increasing. `NULL` (the
 #'   default) uses the reference script's 513-point grid, `10^seq(-6, 0.5,
-#'   length.out = 513)`. Supplying it with any other `quadrature` is an error,
-#'   so the reporting thresholds in `epsilon` and these quadrature nodes
-#'   can never
-#'   be taken from one vector.
+#'   length.out = 513)`. Supplying it with any other `quadrature` is an error.
+#'   `epsilon` and `epsilon_grid` have separate purposes, even if their numeric
+#'   values coincide.
 #' @export
 aci_range.lag_table <- function(x, direction = c("forward", "backward"),
                                 method = c("exact", "l1_linf"),
@@ -1099,12 +1148,13 @@ aci_range.lag_table <- function(x, direction = c("forward", "backward"),
 }
 
 
-#' @describeIn aci_range Forward range from an ACI result, building the table
-#'   when it was not retained. The covariance policy is not re-resolved here:
-#'   it is read off the result's own `meta$regularization`, so re-analysing a
-#'   saved result in a new session cannot silently change it. A retained
-#'   filter that took a floor adds its events to the range's record, and the
-#'   call raises one `aci_warn_regularized`. The integration
+#' @describeIn aci_range Forward range from an ACI result. When no table was
+#'   retained, the requested rows are computed without retaining a full table.
+#'   The covariance adjustment setting is read from the result's own
+#'   `meta$regularization`, so re-analysing a saved result in a new session
+#'   cannot silently change it. If the retained filter contains covariance
+#'   adjustments, their record is included in the range result and the call
+#'   raises one `aci_warn_regularized`. The integration
 #'   settings are read off the retained filter or the result's own
 #'   `meta$stepper` and `meta$nsub`; see the section above.
 #' @export

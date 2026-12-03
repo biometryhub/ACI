@@ -212,7 +212,7 @@ test_that("the check returns the symmetric part unchanged when it passes", {
 })
 
 
-# A Theorem 3 update outside its range ----------------------------------------
+# Diagnostic ratio of hidden-noise increment to filter variance --------------
 
 ## One step of the dyad's hidden noise is 0.01 at this step; `ratio` is that
 ## over the prior variance.
@@ -312,7 +312,7 @@ test_that("a step ratio below 1 raises nothing", {
     expect_identical(.ocg_n_range(
       lag_table(r$model, r$obs, init = r$init)), 0L)
   }
-  ## the boundary is between 0.99 and 1.01
+  ## the warning threshold is between 0.99 and 1.01, not an accuracy boundary
   r <- .ocg_tight(1.01)
   expect_identical(.ocg_n_range(
     aci_online(r$model, r$obs, lag = Inf, init = r$init)), 1L)

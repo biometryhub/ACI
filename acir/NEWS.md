@@ -10,6 +10,13 @@
   the guides are removed. Definitions, qualifications and existing examples
   are retained. Package behaviour is unchanged.
 
+* Package help and overview documents use the same terminology as the
+  vignettes. Corrections clarify covariance adjustment thresholds, numerical
+  approximation limits, ENSO reference variances and the origins of validation
+  evidence. Function help links to relevant worked examples and keeps model
+  options separate from detailed reference comparisons. Runtime code, messages
+  and executable examples are unchanged.
+
 # acir 0.2.2
 
 ## Bug fixes

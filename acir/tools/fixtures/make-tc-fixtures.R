@@ -12,9 +12,9 @@
 ## preparation task P1 without reference to acir's kernels.  MATLAB 1-based
 ## indexing is kept verbatim, loops are written as loops, and the masked
 ## observation-precision array is carried as a stored 2x2 array.  No MATLAB was
-## executed anywhere in this work: the evidence class is SOURCE-DERIVED from an
-## independent transcription, one step stronger than package-to-package
-## agreement and one step weaker than an authors-source fixture.
+## executed anywhere in this work: the evidence comes from an independent
+## transcription. It compares separate calculations, without executing the
+## authors' MATLAB implementation.
 ##
 ## The package is used for exactly one thing: simulating the two driving paths.
 ## A path is an input to a filter, not an oracle for one.

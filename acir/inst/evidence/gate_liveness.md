@@ -1,10 +1,10 @@
 # Gate liveness
 
-A gate is a check that is supposed to stop something. The rule this file
-records is that every gate must be shown to fail once, on a violation induced
-on purpose, and that run must be written down. A gate with no such record is
-not a gate: it may never have executed, or it may be comparing a quantity
-against itself.
+A gate is a check that stops an invalid input or an unacceptable comparison.
+This file records tests that deliberately violate each condition and require
+the corresponding check to report it. These tests establish that the check
+detects the listed violation. They do not prove that it detects every possible
+failure.
 
 One row per gate. `Where enforced` is the code the gate lives in and the test
 that exercises it on clean input. `Induced violation` is the deliberate
@@ -26,7 +26,7 @@ register is modified by any test in this package.
 The remaining numerical grades use the same comparison shape as the dyad grade
 against their own references: the online auxiliaries and the matrix paths at
 1e-6, the scalar ENSO partitions at 1e-8, the streamed forward range at 1e-10
-for the peak and objective and 1e-12 for the subjective read-out, and the T_C
+for the peak and objective and 1e-12 for the subjective range, and the T_C
 zeroth-order chain at 1e-12. The column-by-column induction above is performed
 on the dyad grade only, and is not claimed for the others.
 
@@ -34,7 +34,7 @@ on the dyad grade only, and is not claimed for the others.
 
 | Gate | Where enforced | Induced violation | Where recorded |
 |---|---|---|---|
-| Strict covariance policy: a covariance that leaves the positive-definite cone stops the run and names the site and index | `.cov_guard()` in `R/aci-utils.R`, called from the scalar and matrix recursions | three unstable configurations that make the guard fire: a dyad grid coarsened 200 times, a scalar prior covariance of 1e-14, and the same prior on a two-hidden matrix model | `tests/testthat/test-26-covariance-policy.R`, blocks S4, S5 and S5b. The same three configurations were run as standalone probes with their firing site, index, time and value recorded in the adoption ledger at entry C3d |
+| Under `regularize = "none"`, a covariance that is not positive definite stops the run and reports the site and index | `.cov_guard()` in `R/aci-utils.R`, called from the scalar and matrix recursions | three configurations rejected by the guard: a dyad grid coarsened 200 times, a scalar initial variance of 1e-14, and the same initial covariance scale for two hidden variables | `tests/testthat/test-26-covariance-policy.R`, blocks S4, S5 and S5b. The earlier standalone probes and their reported site, index, time and value are recorded in adoption-ledger entry C3d |
 | Non-finite covariance is refused under both policies | `.cov_guard()` and `spd_floor()`'s finiteness contract, both in `R/aci-utils.R` | a covariance matrix carrying `NA` | `tests/testthat/test-26-covariance-policy.R`, "a non-finite covariance stops under both policies" |
 | Cholesky factorisation of a non-symmetric-positive-definite matrix aborts rather than returning | `safe_chol()` in `R/aci-utils.R` | an indefinite two-by-two, under policy `none` and policy `floor` | `tests/testthat/test-26-covariance-policy.R`, "the exported regularisers keep their documented behaviour" |
 | Batch realiser authentication: the fast affine route is taken only for a model whose constructor identity is intact | `.attach_cgns_realizer()` and the realiser selection in `R/aci-model.R` | a coefficient closure replaced by hand on an otherwise valid model, which then authenticates as nothing and falls back to the generic route | `tests/testthat/test-25-enso6-batch-realiser.R`, "ENSO6 realiser selection uses sealed constructor identity" |
