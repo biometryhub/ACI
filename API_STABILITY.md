@@ -18,4 +18,4 @@ acir is at version 0.x. What that means for a user:
 - From 1.0, the interface follows semantic versioning: breaking changes only
   at a major version, with a deprecation period.
 
-Bugs and numerical disagreements: https://github.com/biometryhub/ACI/issues.
+Bugs and numerical disagreements: https://github.com/biometryhub/acir/issues.

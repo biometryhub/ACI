@@ -1,5 +1,5 @@
 # Built and deployed to the gh-pages branch by .github/workflows/pkgdown.yaml.
-url: https://biometryhub.github.io/ACI/
+url: https://biometryhub.github.io/acir/
 
 template:
   bootstrap: 5

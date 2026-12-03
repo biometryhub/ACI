@@ -1,8 +1,8 @@
 # acir
 
-[![R-CMD-check](https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml)
-[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://github.com/biometryhub/ACI/blob/main/API_STABILITY.md)
-[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/biometryhub/ACI/blob/main/LICENSE.md)
+[![R-CMD-check](https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml)
+[![Lifecycle: experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://github.com/biometryhub/acir/blob/main/API_STABILITY.md)
+[![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/biometryhub/acir/blob/main/LICENSE.md)
 
 acir implements assimilative causal inference (ACI) for conditional Gaussian
 nonlinear systems. It reconstructs unobserved variables from a supplied model
@@ -41,7 +41,7 @@ or directly from GitHub:
 
 ```r
 # install.packages("remotes")
-remotes::install_github("biometryhub/ACI")
+remotes::install_github("biometryhub/acir")
 ```
 
 ## A first run

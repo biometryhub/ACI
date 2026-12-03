@@ -17,9 +17,9 @@ reference comparisons, compatibility choices and their evidence.
 \seealso{
 Useful links:
 \itemize{
-  \item \url{https://github.com/biometryhub/ACI}
-  \item \url{https://biometryhub.github.io/ACI/}
-  \item Report bugs at \url{https://github.com/biometryhub/ACI/issues}
+  \item \url{https://github.com/biometryhub/acir}
+  \item \url{https://biometryhub.github.io/acir/}
+  \item Report bugs at \url{https://github.com/biometryhub/acir/issues}
 }
 
 }

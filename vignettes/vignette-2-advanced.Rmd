@@ -1208,7 +1208,7 @@ for arguments and returned values.
 ## Evidence
 
 The measurements cited above are recorded in the source repository's
-[development record](https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/dev/acir-process-rationale.md), together with the checks
+[development record](https://github.com/biometryhub/acir/blob/367146eb3441e249d8345eac0dea0d915db3e206/dev/acir-process-rationale.md), together with the checks
 used to assess each change. Numbers computed in this vignette use its own
 short records and are separate from those measurements.
 *Reproducing the reference MATLAB codebase* explains the evidence behind

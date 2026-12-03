@@ -38,9 +38,9 @@ preferred-citation:
     orcid: https://orcid.org/0000-0001-9680-8474
   year: '2026'
   notes: R package version 0.2.2
-  url: https://github.com/biometryhub/ACI
-repository-code: https://github.com/biometryhub/ACI
-url: https://biometryhub.github.io/ACI/
+  url: https://github.com/biometryhub/acir
+repository-code: https://github.com/biometryhub/acir
+url: https://biometryhub.github.io/acir/
 contact:
 - family-names: Moller
   given-names: Aidan

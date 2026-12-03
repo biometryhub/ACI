@@ -26,9 +26,9 @@ Description: Implements assimilative causal inference (ACI) for conditional
     adaptive online smoother of Andreou, Chen & Li (2026)
     <doi:10.1007/s00332-026-10271-x>.
 License: MIT + file LICENSE
-URL: https://github.com/biometryhub/ACI,
-    https://biometryhub.github.io/ACI/
-BugReports: https://github.com/biometryhub/ACI/issues
+URL: https://github.com/biometryhub/acir,
+    https://biometryhub.github.io/acir/
+BugReports: https://github.com/biometryhub/acir/issues
 Depends: R (>= 4.1.0)
 Encoding: UTF-8
 Language: en-GB

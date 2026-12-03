@@ -20,7 +20,7 @@ influence ranges.
 
 ## Asking a question
 
-Open an issue at <https://github.com/biometryhub/ACI/issues>.
+Open an issue at <https://github.com/biometryhub/acir/issues>.
 
 A question about a result is easiest to answer with the model, the parameters
 and the observed output. A short reproducible example is ideal, and

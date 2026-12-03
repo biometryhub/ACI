@@ -13,7 +13,7 @@ rather than as patches to earlier versions.
 ## Reporting a vulnerability
 
 Report privately through GitHub's advisory form at
-<https://github.com/biometryhub/ACI/security/advisories/new>, which opens a
+<https://github.com/biometryhub/acir/security/advisories/new>, which opens a
 channel visible only to the maintainers. Please do not open a public issue for
 a vulnerability.
 

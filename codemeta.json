@@ -4,9 +4,9 @@
   "identifier": "acir",
   "description": "Implements assimilative causal inference (ACI) for conditional Gaussian nonlinear systems (CGNS). Reconstructs unobserved variables from a supplied stochastic model and observations, and measures how later observations change the reconstructed distribution. Provides filtering and smoothing based on closed-form CGNS equations, lag tables, online smoothing, conditional ACI and forward causal influence ranges, with benchmark models from the reference 'MATLAB' codebase. Based on Andreou, Chen & Bollt (2026) <doi:10.1038/s41467-026-68568-0>, with the causal influence range of Andreou & Chen (2026) <doi:10.48550/arXiv.2510.21889> and the adaptive online smoother of Andreou, Chen & Li (2026) <doi:10.1007/s00332-026-10271-x>.",
   "name": "acir: Assimilative Causal Inference for Conditional Gaussian Systems",
-  "relatedLink": "https://biometryhub.github.io/ACI/",
-  "codeRepository": "https://github.com/biometryhub/ACI",
-  "issueTracker": "https://github.com/biometryhub/ACI/issues",
+  "relatedLink": "https://biometryhub.github.io/acir/",
+  "codeRepository": "https://github.com/biometryhub/acir",
+  "issueTracker": "https://github.com/biometryhub/acir/issues",
   "license": "https://spdx.org/licenses/MIT",
   "version": "0.2.2",
   "programmingLanguage": {
@@ -135,7 +135,7 @@
         }
       ],
       "name": "acir: Assimilative Causal Inference for Conditional Gaussian Systems",
-      "url": "https://github.com/biometryhub/ACI",
+      "url": "https://github.com/biometryhub/acir",
       "description": "R package version 0.2.2"
     },
     {
@@ -174,7 +174,7 @@
       }
     }
   ],
-  "releaseNotes": "https://github.com/biometryhub/ACI/blob/main/acir/NEWS.md",
-  "readme": "https://github.com/biometryhub/ACI/blob/main/acir/README.md",
-  "contIntegration": "https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml"
+  "releaseNotes": "https://github.com/biometryhub/acir/blob/main/NEWS.md",
+  "readme": "https://github.com/biometryhub/acir/blob/main/README.md",
+  "contIntegration": "https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml"
 }
