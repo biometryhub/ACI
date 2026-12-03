@@ -21,7 +21,7 @@ this process applies from 2026-09-02.
 | Plan | `intent.md`: problem, proposed outcome, affected code, constraints, open questions | `dev/work/<date>-<slug>/intent.md` | accepted by the other author when its pull request merges | the authors |
 | Design | `spec.md`: requirements, design, flagged concerns | same directory; the package-level specification is `dev/specification.md` | flagged concerns resolved before engineering starts; the other author signs off | the authors |
 | Build | `plan.md`: files that change, order of work, risks, proof | same directory, committed before code; a departure is recorded in the same commit as the change that causes it | a reader unfamiliar with the change could implement it from the plan alone | the author of the change |
-| Test | the diff, its tests, the evidence register | `acir/tests/`, `acir/inst/evidence/register.csv`, `.github/workflows/` | the four gates below, locally before the pull request and again in CI | CI, deterministically |
+| Test | the diff, its tests, the evidence register | `tests/`, `inst/evidence/register.csv`, `.github/workflows/` | the four gates below, locally before the pull request and again in CI | CI, deterministically |
 | Deploy | review findings ranked by severity | the pull-request thread, under `REVIEW.md` | one approving review from an author who did not write the change; branch protection enforces it, see the correspondence table below | the reviewing author |
 | Maintain | incident record | a new `intent.md` | a bench breach or a numerical disagreement re-enters at Plan | the authors |
 
@@ -31,7 +31,7 @@ Every pull request into `main` carries these, and CI runs them again.
 Numbers, the check and coverage arms of Hygiene, and fixture provenance fail
 their jobs; Time and lint report and do not.
 
-1. **Numbers.** Every fixture in `acir/inst/evidence/register.csv` at its
+1. **Numbers.** Every fixture in `inst/evidence/register.csv` at its
    tolerance class, and the package's stored outputs on the reference records
    within 1e-12 of their values before the change. A change that moves a
    number beyond round-off is a change of method and is reviewed as one.
@@ -57,7 +57,7 @@ their jobs; Time and lint report and do not.
    until the style pass recorded in
    `tools/design/2026-08-17_air_formatter_decision.md`).
 4. **Provenance.** Every ported kernel names its source file and function and
-   the tag it was taken from, in the roxygen and in `acir/NEWS.md`.
+   the tag it was taken from, in the roxygen and in `NEWS.md`.
 
 ## Verifying a change before opening a pull request
 
@@ -68,9 +68,9 @@ is the form CI uses. Each command's output is quoted in the pull request under
 *How it was checked*.
 
 ```sh
-Rscript -e 'devtools::test("acir")'
-Rscript -e 'lintr::lint_package("acir")'  # reports (LINTR_ERROR_ON_LINT fails)
-R CMD build acir && R CMD check --as-cran acir_*.tar.gz
+Rscript -e 'devtools::test(".")'
+Rscript -e 'lintr::lint_package(".")'  # reports (LINTR_ERROR_ON_LINT fails)
+R CMD build . && R CMD check --as-cran acir_*.tar.gz
 Rscript tools/oracle/check_fixture_provenance.R
 ```
 

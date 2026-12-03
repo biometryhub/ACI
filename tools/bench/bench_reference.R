@@ -32,7 +32,7 @@ opt <- function(flag) { i <- match(flag, args); if (is.na(i) || i == length(args
 gate <- "--gate" %in% args
 self <- sub("--file=", "", grep("--file=", commandArgs(), value = TRUE))
 root <- normalizePath(file.path(dirname(if (length(self)) self else "tools/bench/x"), "..", ".."))
-suppressMessages(pkgload::load_all(file.path(root, "acir"), quiet = TRUE, export_all = FALSE))
+suppressMessages(pkgload::load_all(root, quiet = TRUE, export_all = FALSE))
 source(file.path(root, "tools", "oracle", "parity", "tools", "manifest.R"))
 source(file.path(root, "tools", "oracle", "parity", "tools", "dataset.R"))
 

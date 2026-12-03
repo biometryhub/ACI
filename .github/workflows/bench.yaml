@@ -34,7 +34,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          working-directory: acir
+          working-directory: .
           extra-packages: any::pkgload
 
       - name: Time the Section 8 stages

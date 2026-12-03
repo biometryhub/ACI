@@ -8,7 +8,7 @@ protection requires it before a merge.
 ## Three passes
 
 1. **Numbers.** Does any graded quantity move? Check the evidence register
-   (`acir/inst/evidence/register.csv`), the fixtures it names and their
+   (`inst/evidence/register.csv`), the fixtures it names and their
    tolerance classes. A test, fixture or tolerance that changed is a finding
    whether or not the pull request declares it.
 2. **Code.** Logic errors and edge cases: short records, one-dimensional

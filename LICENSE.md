@@ -31,3 +31,8 @@ which is itself MIT licensed. That copyright and the permission notice above
 apply to the derived portions alongside the package's own.
 
 The reference implementation is not redistributed with this package.
+
+The MIT licence covers the entire repository, including the package at the root,
+the verification harnesses and design records in `tools/`, and the development
+records in `dev/`. Where a document quotes reference code, its notice accompanies
+the quoted code. See [the package copyright notices](inst/COPYRIGHTS).

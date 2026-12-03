@@ -47,20 +47,47 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          working-directory: acir
+          working-directory: .
           extra-packages: any::rcmdcheck
           needs: check
 
       # The compiled-scalar parity test against the external MATLAB fixtures
       # is gated on this variable; the harness and its datasets are in the tree.
       - name: Point the parity test at the in-repo harness
-        run: echo "ACI_ORACLE_PARITY_ROOT=${{ github.workspace }}/tools/oracle/parity" >> "$GITHUB_ENV"
+        run: |
+          parity=tools/oracle/parity
+          for dataset in dyad_reference_head arbitrary_cross_noise; do
+            for file in "datasets/$dataset/meta.dcf" "datasets/$dataset/arrays.csv" "reports/matlab_$dataset.csv"; do
+              if [ ! -s "$parity/$file" ]; then
+                echo "Missing parity input: $file" >&2
+                exit 1
+              fi
+            done
+          done
+          echo "ACI_ORACLE_PARITY_ROOT=${{ github.workspace }}/$parity" >> "$GITHUB_ENV"
         shell: bash
 
       - uses: r-lib/actions/check-r-package@v2
         with:
-          working-directory: acir
+          working-directory: .
           upload-snapshots: true
           upload-results: true
           build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
           error-on: '"warning"'
+
+      - name: Verify external scalar parity ran against the checked package
+        shell: Rscript {0}
+        run: |
+          check_dir <- normalizePath("check/acir.Rcheck", mustWork = TRUE)
+          .libPaths(c(check_dir, .libPaths()))
+          stopifnot(normalizePath(find.package("acir")) ==
+                    normalizePath(file.path(check_dir, "acir"), mustWork = TRUE))
+          results <- testthat::test_dir(
+            file.path(check_dir, "tests", "testthat"), filter = "15-compiled-scalar",
+            package = "acir", load_package = "installed", reporter = "silent"
+          )
+          target <- "compiled scalar paths retain full external MATLAB-fixture parity"
+          row <- subset(as.data.frame(results), test == target)
+          stopifnot(nrow(row) == 1L, !row$skipped, !row$error,
+                    row$failed == 0L, row$passed >= 20L)
+          cat(sprintf("External scalar parity passed for dyad_reference_head and arbitrary_cross_noise (%d expectations).\n", row$passed))

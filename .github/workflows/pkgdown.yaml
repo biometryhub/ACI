@@ -23,7 +23,7 @@ jobs:
       contents: write
     defaults:
       run:
-        working-directory: acir
+        working-directory: .
 
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +36,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          working-directory: acir
+          working-directory: .
           extra-packages: any::pkgdown, local::.
           needs: website
 
@@ -50,7 +50,4 @@ jobs:
         with:
           clean: true
           branch: gh-pages
-          # Repo-root relative: the defaults.run block above applies only to
-          # `run:` steps, not to an action's inputs, and pkgdown builds into
-          # the package subdirectory.
-          folder: acir/docs
+          folder: docs

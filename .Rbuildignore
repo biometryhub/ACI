@@ -19,3 +19,15 @@
 ^codemeta\.json$
 ^SUPPORT\.md$
 ^cran-comments\.md$
+^dev($|/)
+^CONTRIBUTING\.md$
+^REVIEW\.md$
+^SECURITY\.md$
+^docs($|/)
+^matlab_reference(_fbcir|_enkbs)?($|/)
+^\.(claude|cursor|positai)($|/)
+^_visual_inspection($|/)
+^reserve($|/)
+^adoption-ledger\.md$
+^aciR_uplift_proposals_.*\.md$
+^bench(_.*)?\.csv$
