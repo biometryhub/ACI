@@ -4,7 +4,7 @@ Convenience constructor with constant matrices multiplying the hidden
 state in the observed and hidden drifts. They can be supplied as scalars
 where their matrix shape is unambiguous. The remaining drift terms, `fx`
 and `fy`, may still depend on time and the observed state. See
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 for the conditional-Gaussian model and its noise assumptions.
 
 ## Usage
@@ -57,7 +57,7 @@ An object of class `cgns_model`.
 
 ## See also
 
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 
 ## Examples
 

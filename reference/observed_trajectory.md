@@ -50,8 +50,8 @@ removes that error nor creates additional independent observations.
 
 ## See also
 
-[`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md),
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+[`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md),
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
 
 ## Examples
 

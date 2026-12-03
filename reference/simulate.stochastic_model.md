@@ -81,11 +81,11 @@ An object of class `aci_sim` when `nsim` is one, otherwise a list of
 such objects. Its observed trajectory carries the model's own channel
 names when `meta$vars$observed` supplies one unique non-empty name per
 observed channel, as the built-in constructors do, so that
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)'s
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)'s
 `given` and `target` can be named straight off a simulation. The names
 are labels: no numeric result depends on them.
 
 ## See also
 
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md),
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md),
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)

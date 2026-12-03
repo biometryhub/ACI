@@ -94,7 +94,7 @@ aci_range(x, direction = c("forward", "backward"), ...)
   and the FBCIR scripts, which set the length to 0. The paper's forward
   figures are computed on an untruncated table; the adaptive truncation
   of the default
-  [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+  [`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
   is a package storage device whose use is recorded in the result's
   `bound` label, and `tol = 0` reproduces the untruncated convention.
 
@@ -191,8 +191,8 @@ single-step filter and smoother, under the result's own prior. Each
 `aci_range()` call reports this with one `aci_warn_stepper` warning,
 using the retained filter's settings or the result's own `meta$stepper`
 and `meta$nsub`. With `keep = "table"`,
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) also warns
-when building the table; `aci_range()` later reports reuse of that
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) also
+warns when building the table; `aci_range()` later reports reuse of that
 explicit single-step table without recomputing it. Older table results
 can supply their settings through the retained filter. With the same
 model, observations, initial distribution, covariance adjustment
@@ -225,10 +225,10 @@ assimilative causal inference. arXiv:2510.21889v2, 4 August 2026.
 
 ## See also
 
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 for retention settings. The advanced vignette compares truncated and
 complete tables under [Table storage
-arguments](https://biometryhub.github.io/ACI/doc/vignette-2-advanced.html#table-storage-arguments).
+arguments](https://biometryhub.github.io/acir/doc/vignette-2-advanced.html#table-storage-arguments).
 
 ## Examples
 

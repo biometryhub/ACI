@@ -19,4 +19,4 @@ acir is at version 0.x. What that means for a user:
   only at a major version, with a deprecation period.
 
 Bugs and numerical disagreements:
-<https://github.com/biometryhub/ACI/issues>.
+<https://github.com/biometryhub/acir/issues>.

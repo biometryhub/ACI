@@ -36,8 +36,8 @@ inference. *Nature Communications* **17**, 1854.
 
 ## See also
 
-[`aci_dyad_model()`](https://biometryhub.github.io/ACI/reference/aci_dyad_model.md),
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
+[`aci_dyad_model()`](https://biometryhub.github.io/acir/reference/aci_dyad_model.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md)
 
 ## Examples
 

@@ -50,13 +50,13 @@ computes relative entropy but does not establish an ACI interpretation.
 Both covariance matrices must be symmetric and positive definite. The
 function stops on invalid input without automatically changing it.
 Callers can explicitly adjust a covariance with
-[`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md),
+[`spd_floor()`](https://biometryhub.github.io/acir/reference/spd_floor.md),
 but the score then describes the adjusted distributions. andreou2026cir
 (Section 2.2, closing paragraph) states that regularization is expected
 only in the degenerate limit. The assimilation functions also stop on
 invalid covariances by default. `regularize = "floor"` allows
 adjustments during those calculations. See
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
 
 The dispersion part is `O(delta^2)` in `delta = R_p / R_q - 1`, and this
 function evaluates it in the trace and log-difference form
@@ -69,7 +69,7 @@ two from 1e-08 down. Unit variance is close to the best case: over `R_q`
 from 1e-03 to 1e+03 the relative error reaches 1.9e-03 at
 `delta = 1e-06` and 0.11 at 1e-07, and from 1e-08 down it exceeds the
 value itself.
-[`aci_metric()`](https://biometryhub.github.io/ACI/reference/aci_metric.md)
+[`aci_metric()`](https://biometryhub.github.io/acir/reference/aci_metric.md)
 instead evaluates the scalar dispersion directly from the variance
 ratio, avoiding the Cholesky-based trace calculation, so the two routes
 can disagree on identical one-dimensional inputs in that regime. The
@@ -81,8 +81,8 @@ part. That is a guard, not an accuracy proof.
 
 ## See also
 
-[`aci_metric()`](https://biometryhub.github.io/ACI/reference/aci_metric.md),
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
+[`aci_metric()`](https://biometryhub.github.io/acir/reference/aci_metric.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md)
 
 ## Examples
 

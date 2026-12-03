@@ -38,7 +38,7 @@ aci_smoother(model, obs, ...)
 - obs:
 
   An observed trajectory, or anything
-  [`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md)
+  [`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md)
   accepts.
 
 - ...:
@@ -53,13 +53,13 @@ aci_smoother(model, obs, ...)
 
   Optional `aci_conditional_spec` selecting a conditional ACI reduction;
   see
-  [`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md).
+  [`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md).
 
 - init:
 
   Initial Gaussian prior at the first observation time, supplied as a
   list with mean vector `mean` and covariance matrix `cov`. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   If `filter` is supplied, its stored prior is used and any explicit
   `init` must agree with it. Other entries are errors, except `source`,
   which is carried by a stored `meta$init`.
@@ -75,7 +75,7 @@ aci_smoother(model, obs, ...)
 - regularize:
 
   Covariance adjustment setting. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   The returned `meta$regularization` records adjustments made while
   computing the filter and smoother. It also includes earlier
   adjustments recorded on a supplied `filter`. The combined record then
@@ -88,7 +88,7 @@ aci_smoother(model, obs, ...)
 - force_validate:
 
   `FALSE` (the default) lets a `filter` that
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
   produced for this same model, observations and conditional
   specification, and that has not been altered since, skip the per-step
   re-validation of its covariances. Any other supplied path, including
@@ -107,7 +107,7 @@ hidden-state covariance matrix per time.
 
 The backward pass is explicit under either `stepper`. See the section
 "Sub-steps and steppers" in
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
 for the limits of increasing `nsub`.
 
 ## Methods (by class)
@@ -120,8 +120,8 @@ for the limits of increasing `nsub`.
 
 ## See also
 
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md),
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md)
 
 ## Examples
 

@@ -1,9 +1,9 @@
 # The closed-form ACI engine
 
 The [introductory
-tutorial](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md)
+tutorial](https://biometryhub.github.io/acir/articles/vignette-1-intro.md)
 demonstrates a first analysis. The examples here assume acir is loaded
-with [`library(acir)`](https://github.com/biometryhub/ACI).
+with [`library(acir)`](https://github.com/biometryhub/acir).
 
 | Task | Section |
 |----|----|
@@ -15,7 +15,7 @@ with [`library(acir)`](https://github.com/biometryhub/ACI).
 | Investigate covariance errors or prior sensitivity | [Numerical diagnostics](#numerical-diagnostics) |
 
 The [MATLAB comparison
-guide](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.md)
+guide](https://biometryhub.github.io/acir/articles/vignette-3-matlab.md)
 describes the reference implementation’s conventions and the evidence
 for agreement with it.
 
@@ -26,14 +26,14 @@ Choose a constructor according to the model you already have:
 - Use a built-in constructor for the supplied dyad, ENSO or
   predator-prey model.
 - Use
-  [`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+  [`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
   when you can supply the coefficient blocks below.
 - Use
-  [`aci_model_from_affine()`](https://biometryhub.github.io/ACI/reference/aci_model_from_affine.md)
+  [`aci_model_from_affine()`](https://biometryhub.github.io/acir/reference/aci_model_from_affine.md)
   when you have full drift functions with the required dependence on the
   hidden state.
 - Use
-  [`aci_linear_model()`](https://biometryhub.github.io/ACI/reference/aci_linear_model.md)
+  [`aci_linear_model()`](https://biometryhub.github.io/acir/reference/aci_linear_model.md)
   for constant coupling and diffusion matrices.
 
 ### The CGNS class
@@ -66,7 +66,7 @@ process noise between them, which the filter accounts for.
 
 ### Writing a model
 
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 takes the blocks directly. Here `k = 2` is the observed dimension and
 `l = 1` the hidden dimension. The example correlates noise between the
 two observed channels, while the hidden noise is independent:
@@ -85,7 +85,7 @@ m2
 #> <cgns_model> 'correlated observation noise': k = 2 observed, l = 1 hidden
 ```
 
-[`aci_model_from_affine()`](https://biometryhub.github.io/ACI/reference/aci_model_from_affine.md)
+[`aci_model_from_affine()`](https://biometryhub.github.io/acir/reference/aci_model_from_affine.md)
 takes full drift functions and recovers their coefficients. For example:
 
 ``` r
@@ -119,7 +119,7 @@ refused <- function(expr) {
 
 ### Checking the affine requirement
 
-[`aci_model_from_affine()`](https://biometryhub.github.io/ACI/reference/aci_model_from_affine.md)
+[`aci_model_from_affine()`](https://biometryhub.github.io/acir/reference/aci_model_from_affine.md)
 checks a finite set of input values and rejects a drift when those
 checks show that it is not linear plus a constant in y, as in the
 quadratic example below. Passing these checks does not prove that the
@@ -136,7 +136,7 @@ refused(aci_model_from_affine(
 #> aci_error_model_contract: Observed drift is not affine in the hidden state.
 ```
 
-[`aci_linear_model()`](https://biometryhub.github.io/ACI/reference/aci_linear_model.md)
+[`aci_linear_model()`](https://biometryhub.github.io/acir/reference/aci_linear_model.md)
 supplies constant matrices for the coupling from y to x, the linear
 drift in y, and the diffusion terms. Its remaining drifts, `fx` and
 `fy`, may still be functions of (t, x). Scalars are expanded where their
@@ -169,10 +169,10 @@ values according to previous calls.
 ### Benchmark constructors
 
 Three constructors carry the reference MATLAB codebase’s models:
-[`aci_dyad_model()`](https://biometryhub.github.io/ACI/reference/aci_dyad_model.md),
-[`aci_enso_model()`](https://biometryhub.github.io/ACI/reference/aci_enso_model.md)
+[`aci_dyad_model()`](https://biometryhub.github.io/acir/reference/aci_dyad_model.md),
+[`aci_enso_model()`](https://biometryhub.github.io/acir/reference/aci_enso_model.md)
 and
-[`aci_predprey_model()`](https://biometryhub.github.io/ACI/reference/aci_predprey_model.md).
+[`aci_predprey_model()`](https://biometryhub.github.io/acir/reference/aci_predprey_model.md).
 Each records its provenance and how far the correspondence has been
 checked. *Reproducing the reference MATLAB codebase* goes through those
 records model by model and exercises the predator-prey partitions.
@@ -190,7 +190,7 @@ sapply(list(dyad          = aci_dyad_model(),
 
 The ENSO partition with T_C hidden requires an explicit approximation
 and does not support simulation. The [TC
-example](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.html#tc-approximation)
+example](https://biometryhub.github.io/acir/articles/vignette-3-matlab.html#tc-approximation)
 shows the required approximation and inputs. The same guide
 distinguishes coefficient and inference comparisons from simulator
 agreement. [`simulate()`](https://rdrr.io/r/stats/simulate.html) uses
@@ -201,7 +201,7 @@ Euler-Maruyama throughout.
 This release assimilates a complete record of the observed state on a
 uniform grid, taken as noise-free: every observed channel present at
 every time, uniform spacing, and no independent sensor error.
-[`observed_trajectory()`](https://biometryhub.github.io/ACI/reference/observed_trajectory.md)
+[`observed_trajectory()`](https://biometryhub.github.io/acir/reference/observed_trajectory.md)
 checks finite, complete values and uniform spacing, and derives `dt`
 from the supplied times. It cannot detect unreported sensor error. An
 uneven time grid is refused:
@@ -219,7 +219,7 @@ processes, not sensor error.
 
 Naming the columns is what makes the conditional questions of section 4
 readable, because
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)
 accepts channel names.
 
 ## 2. The engine: filter, smoother, metric
@@ -292,7 +292,7 @@ Smaller integration steps can therefore reduce error without removing
 the error from those fixed values. Agreement as `nsub` increases does
 not establish an exact smoother or ACI value.
 
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 requires `stepper = "explicit"` and `nsub = 1` for its Theorem 3
 recursions. It rejects other values of those arguments.
 [`refused()`](#error-helper) displays the error:
@@ -305,14 +305,14 @@ refused(lag_table(m, ob, mode = "forward", init = init, stepper = "implicit"))
 
 ### The metric, and its parts
 
-[`aci_metric_pair()`](https://biometryhub.github.io/ACI/reference/aci_metric_pair.md)
+[`aci_metric_pair()`](https://biometryhub.github.io/acir/reference/aci_metric_pair.md)
 takes two Gaussian distributions, each specified by a mean and
 covariance. For ACI, supply the smoother values as `mu_p` and `R_p`, and
 the filter values as `mu_q` and `R_q`. They must concern the same hidden
 variables, in the same order, at the same time, under the same model and
 prior. Only the observations used for reconstruction differ. Another
 method can supply these means and covariances.
-[`aci_metric()`](https://biometryhub.github.io/ACI/reference/aci_metric.md)
+[`aci_metric()`](https://biometryhub.github.io/acir/reference/aci_metric.md)
 compares two `da_path_gaussian` objects over their common time grid:
 
 ``` r
@@ -346,19 +346,19 @@ The row stores the relative entropy of the reference from each
 reconstruction at a finite lag. `M` is the largest value in that row.
 The reference comes from the online smoother using the complete record.
 Section 5 explains how it differs from
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md).
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md).
 
 ### Two routes, and what they cost
 
 These divergences can be stored in a lag table or processed one row at a
 time.
 
-- [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+- [`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
   **retains** the divergence rows. Work and storage grow with the number
   of values retained. A full table has O(N^2) values, where N is the
   number of observation times. It can be used repeatedly to calculate
   ranges without recomputing those rows.
-- [`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+- [`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
   on an `aci_result` without a retained table **streams**: it calculates
   one row, reduces it to a range, then discards the row. Its memory
   requirement grows linearly with the record length.
@@ -457,13 +457,13 @@ t_w15 <- system.time(f_w15 <- aci_range(a_w, anchors = w15))[["elapsed"]]
 
 c(all_401_anchors = t_all, fifteen_anchors = t_w15, ratio = t_all / t_w15)
 #> all_401_anchors fifteen_anchors           ratio 
-#>           0.070           0.008           8.750
+#>        0.055000        0.006000        9.166667
 identical(f_all$tau[w15], f_w15$tau)    # the same values, not a resample
 #> [1] TRUE
 ```
 
 This saving in row construction is on the streamed route only.
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 builds every anchor row, with work depending on the retained lags.
 Selecting `anchors` when reducing an existing table saves only reduction
 work. The development record has the measurements behind that split.
@@ -677,12 +677,12 @@ rbind(`tol=0 (reference)` = compare(tol = 0),
 ```
 
 Three functions retrieve values from a retained table.
-[`lt_diag()`](https://biometryhub.github.io/ACI/reference/lt_diag.md)
+[`lt_diag()`](https://biometryhub.github.io/acir/reference/lt_diag.md)
 returns the divergence at lag zero for each anchor.
-[`lt_row()`](https://biometryhub.github.io/ACI/reference/lt_row.md)
+[`lt_row()`](https://biometryhub.github.io/acir/reference/lt_row.md)
 returns one anchor’s row, padded to the length it would have if retained
 in full.
-[`lt_tail_bound()`](https://biometryhub.github.io/ACI/reference/lt_tail_bound.md)
+[`lt_tail_bound()`](https://biometryhub.github.io/acir/reference/lt_tail_bound.md)
 returns the heuristic estimate of the omitted tail.
 
 Use `lt_row(pad = "na")` to see where a row stopped. It marks omitted
@@ -754,7 +754,7 @@ causal question.
 
 With several observed effects, “does y influence the observations”
 becomes “does y influence x_A once x_B is accounted for”.
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)
 names the observed effects x_A through `target`, or their **complement**
 x_B through `given`, and offers two constructions:
 
@@ -832,7 +832,7 @@ conditional setup](#conditional-setup).
 Each of the reference conditional scripts fixes a specific target. The
 h_W script studies h_W \to T_C \mid (u, T_E, \tau, I), with two further
 targets present but commented out.
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)
 takes either side of that split, `target` or `given`, never both, and
 the constructor records the quantity the script estimates (the estimand)
 and its source:
@@ -900,7 +900,7 @@ coupling and the noise structure. Check both when interpreting a new
 model. `causal_link` and `conditioning_obs_idx` record the estimand the
 source script defines. Conditioning is applied only when a specification
 is supplied to
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) or
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) or
 declared by the constructor.
 
 ### Two conditional conventions covered elsewhere
@@ -922,14 +922,15 @@ These examples use the model, observations and reconstructions from the
 The package carries two smoothing **discretisations**, and they are not
 interchangeable at finite \Delta t.
 
-- [`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md)
+- [`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md)
   is an Euler discretisation of the **continuous** backward equation. By
-  default, [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
+  default,
+  [`aci()`](https://biometryhub.github.io/acir/reference/aci.md)
   computes ACI from this smoother.
 - The **discrete** Theorem 3 approximation is what
-  [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+  [`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
   accumulates and
-  [`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+  [`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md)
   returns. Using it with the complete observation record supplies the
   reference distribution for every CIR divergence.
 
@@ -983,7 +984,7 @@ That agreement supports consistency between the implementations, but
 does not establish the accuracy of either discretisation.
 
 Supply a table to
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) to
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) to
 calculate ACI from its diagonal using the discrete scheme. The result
 records that choice:
 
@@ -1005,7 +1006,7 @@ of this size.
 The comparisons below use the [dyad setup](#dyad-setup), the [lag table
 `tb`](#scheme-setup) and [`refused()`](#error-helper).
 
-[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+[`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md)
 returns the reconstruction at a chosen lag. For the state at index j, it
 uses observations through index j + \mathtt{lag}, or through the end of
 the record if that comes first. The result records how many future
@@ -1036,7 +1037,7 @@ Nothing is padded or extrapolated.
 `lag = 0` returns exactly the filter moments. With `lag = Inf`, the
 function combines the Theorem 3 updates over the whole record and
 returns the lag table’s reference smoother instead of the output from
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md).
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md).
 It approximates the conditional distribution under the continuous-time
 model. It does not give the exact conditional distribution under the
 discrete model obtained by Euler approximation:
@@ -1072,7 +1073,7 @@ setNames(sapply(lags, function(L)
   system.time(aci_online(m, ob, lag = L, init = init))[["elapsed"]]),
   paste0("lag_", lags))
 #>   lag_1  lag_20 lag_400 lag_800 
-#>   0.012   0.024   0.024   0.002
+#>   0.010   0.019   0.018   0.002
 ```
 
 The returned path has `kind = "online"`. `lag_table(smoother = )`
@@ -1116,12 +1117,12 @@ covariance that is not positive definite. It raises eigenvalues below a
 small positive minimum, called the floor, so the updates can continue.
 This changes the computed uncertainty and does not establish accuracy.
 The setting is available on
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md),
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md),
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
-[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md),
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md),
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
+[`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md)
 and
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md).
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md).
 `options(aci.regularize = "floor")` makes it the default for the
 session. Each adjustment is recorded:
 
@@ -1154,9 +1155,9 @@ bad$meta$regularization$sites
 The `meta$regularization` record is present even when no covariance was
 adjusted. `policy` records the setting, `fired` says whether adjustments
 occurred, and `n_events` counts them. Passing a filter to
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md)
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md)
 or
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 includes its earlier adjustments in the new result’s record. These
 remain visible even if the later call uses `regularize = "none"` and
 permits no new adjustments. The combined record then reports
@@ -1301,16 +1302,16 @@ covariance adjustments does not establish numerical accuracy. The
 alone do not remove this error.
 
 When
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 receives an `aci_result`, it uses the regularization setting stored in
 that result instead of the current session option. The exported helpers
-[`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md)
+[`spd_floor()`](https://biometryhub.github.io/acir/reference/spd_floor.md)
 and
-[`safe_chol()`](https://biometryhub.github.io/ACI/reference/safe_chol.md)
+[`safe_chol()`](https://biometryhub.github.io/acir/reference/safe_chol.md)
 also adjust invalid covariance matrices.
-[`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md)
+[`spd_floor()`](https://biometryhub.github.io/acir/reference/spd_floor.md)
 raises eigenvalues to a positive minimum when needed.
-[`safe_chol()`](https://biometryhub.github.io/ACI/reference/safe_chol.md)
+[`safe_chol()`](https://biometryhub.github.io/acir/reference/safe_chol.md)
 first tries to factor the supplied matrix, then tries adding
 successively larger positive values to its diagonal. It fails if none
 can be factored. A successful adjustment factors the modified matrix:
@@ -1339,7 +1340,7 @@ The prior specifies the hidden state’s assumed mean and uncertainty at
 the start of the record. The stepper controls how the equations update
 them numerically. A prior with large variances can require smaller
 steps. By default,
-[`aci_enso_model()`](https://biometryhub.github.io/ACI/reference/aci_enso_model.md)
+[`aci_enso_model()`](https://biometryhub.github.io/acir/reference/aci_enso_model.md)
 treats h_W and \tau as hidden. The earlier example also treats u as
 hidden. Its initial variance scales for u and h_W are much smaller than
 the scale for \tau. When `init$cov` is omitted, the default prior uses a
@@ -1387,9 +1388,9 @@ a_prior$meta$regularization[c("policy", "fired", "n_events")]
 
 The example retains the default explicit stepper, `nsub = 1`, and the
 setting `regularize = "none"`. The recursions used by
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 and
-[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+[`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md)
 require one explicit step per observation interval, but also allow
 covariance adjustments when `regularize = "floor"`. The range and
 smoother examples in sections 3 and 5 use the earlier dyad record, with
@@ -1498,7 +1499,7 @@ calculation.
 
 ### Supplying a filter to the smoother
 
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md)
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md)
 can reuse an unchanged filter from the same run without repeating every
 covariance check. Other supplied paths, including reloaded filters, are
 validated in full. `force_validate = TRUE` requests validation
@@ -1521,19 +1522,19 @@ retained lags and status flags. These choices determine what a
 comparison between results can support.
 
 Use
-[`?aci_filter`](https://biometryhub.github.io/ACI/reference/aci_filter.md),
-[`?aci_smoother`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
-[`?aci_range`](https://biometryhub.github.io/ACI/reference/aci_range.md),
-[`?lag_table`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`?aci_filter`](https://biometryhub.github.io/acir/reference/aci_filter.md),
+[`?aci_smoother`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
+[`?aci_range`](https://biometryhub.github.io/acir/reference/aci_range.md),
+[`?lag_table`](https://biometryhub.github.io/acir/reference/lag_table.md)
 and
-[`?aci_online`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+[`?aci_online`](https://biometryhub.github.io/acir/reference/aci_online.md)
 for arguments and returned values.
 
 ## Evidence
 
 The measurements cited above are recorded in the source repository’s
 [development
-record](https://github.com/biometryhub/ACI/blob/367146eb3441e249d8345eac0dea0d915db3e206/dev/acir-process-rationale.md),
+record](https://github.com/biometryhub/acir/blob/367146eb3441e249d8345eac0dea0d915db3e206/dev/acir-process-rationale.md),
 together with the checks used to assess each change. Numbers computed in
 this vignette use its own short records and are separate from those
 measurements. *Reproducing the reference MATLAB codebase* explains the

@@ -21,7 +21,7 @@ Numeric vector of the zero-lag divergences, one per time.
 
 ## See also
 
-[`lt_row()`](https://biometryhub.github.io/ACI/reference/lt_row.md)
+[`lt_row()`](https://biometryhub.github.io/acir/reference/lt_row.md)
 
 ## Examples
 

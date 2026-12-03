@@ -5,7 +5,7 @@ and which are treated as known conditioning information. Pass the
 returned specification as `conditional` to the assimilation functions.
 `"mask"` changes the observation weights. `"reduce"` requests the model
 reduction described in
-[`aci_conditional_reduce()`](https://biometryhub.github.io/ACI/reference/aci_conditional_reduce.md).
+[`aci_conditional_reduce()`](https://biometryhub.github.io/acir/reference/aci_conditional_reduce.md).
 
 ## Usage
 
@@ -89,8 +89,8 @@ when it is first applied also has no effect. `"matlab"` applies only to
 
 ## See also
 
-[`aci_conditional_reduce()`](https://biometryhub.github.io/ACI/reference/aci_conditional_reduce.md),
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+[`aci_conditional_reduce()`](https://biometryhub.github.io/acir/reference/aci_conditional_reduce.md),
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
 
 ## Examples
 

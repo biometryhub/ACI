@@ -36,7 +36,7 @@ aci_online(model, obs, lag, ...)
 - obs:
 
   An observed trajectory, or anything
-  [`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md)
+  [`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md)
   accepts.
 
 - lag:
@@ -45,7 +45,7 @@ aci_online(model, obs, lag, ...)
   non-negative whole number, or `Inf` for the whole record. It must be
   supplied explicitly. `lag = Inf` uses the online scheme described
   above, which can differ from
-  [`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md).
+  [`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md).
 
 - ...:
 
@@ -61,13 +61,13 @@ aci_online(model, obs, lag, ...)
 
   Optional `aci_conditional_spec` selecting a conditional ACI reduction;
   see
-  [`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md).
+  [`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md).
 
 - init:
 
   Initial Gaussian prior at the first observation time, supplied as a
   list with mean vector `mean` and covariance matrix `cov`. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   If `filter` is supplied, its stored prior is used and any explicit
   `init` must agree with it. Other entries are errors, except `source`,
   which is carried by a stored `meta$init`.
@@ -75,7 +75,7 @@ aci_online(model, obs, lag, ...)
 - regularize:
 
   Covariance adjustment setting. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   The returned `meta$regularization` includes adjustments made in this
   call and earlier ones recorded on a supplied `filter`. Inherited
   adjustments set the combined record's `policy` to `"floor"`, even if
@@ -89,10 +89,10 @@ aci_online(model, obs, lag, ...)
 - force_validate:
 
   `FALSE` (the default) lets a `filter` that
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
   produced for this same run, unaltered since, skip per-step
   re-validation, as in
-  [`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md).
+  [`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md).
 
 ## Value
 
@@ -116,7 +116,7 @@ on: the estimate at index `j` uses the observed record through index
 
 It always uses the explicit filter with `nsub = 1`. The section
 "Sub-steps and steppers" in
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
 says what `nsub` and `stepper` do.
 
 ## Methods (by class)
@@ -138,12 +138,12 @@ not generally the exact posterior for an Euler-sampled record: for
 observed increment 0.2 it returns mean 0.2 and variance 0.9, where exact
 conditioning on that Euler-sampled increment gives 0.1818 and 0.9091.
 The gap falls with the step.
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md)
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md)
 integrates the **continuous** backward smoothing equations with explicit
 Euler steps. These are different discretizations of the same
 continuous-time conditional distribution. At a finite observation step,
 `aci_online(lag = Inf)` need not reproduce
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md).
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md).
 Their difference depends on the record. It is not a fixed offset. On the
 packaged ENSO partition (`l = 3`, `dt = 0.005`) the smoothed means
 differ by up to 1.89e-02 against a mean scale of 0.388 over 401
@@ -152,14 +152,14 @@ observation times, and by up to 9.58e-02 against a scale of 2.22 over
 against a scale of 1.093 at 401 observation times and 0.482 against
 2.347 at 4001. These comparisons do not establish a general relation
 between the difference and record length.
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 and the causal influence range estimators use the discrete scheme
 throughout, which is why
-[`lt_diag()`](https://biometryhub.github.io/ACI/reference/lt_diag.md)
+[`lt_diag()`](https://biometryhub.github.io/acir/reference/lt_diag.md)
 and `aci()$aci` can differ by that same amount. `meta$scheme` records
 which scheme produced a path: `"theorem3_discrete"` here and on the lag
 table's reference smoother, `"backward_ode_euler"` on
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md).
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md).
 
 At `lag = 0` the returned moments are the filter moments, unchanged
 value for value.
@@ -175,9 +175,9 @@ ratio is not a general stability or accuracy criterion. A ratio above 1
 warns of a step that can make the smoothed covariance exceed the filter
 covariance. A ratio at or below 1 does not rule that out. `aci_online()`
 and
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md),
-and [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) and
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md),
+and [`aci()`](https://biometryhub.github.io/acir/reference/aci.md) and
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 when they build a table, raise one `aci_warn_leading_order` per call
 when a ratio is above 1. The condition carries `ratio`, `index` and
 `time` for the interval it reports. The returned values are those the
@@ -189,8 +189,8 @@ all later intervals are excluded from this diagnostic: their covariances
 depend on the numerical adjustment. The separate `aci_warn_regularized`
 warning reports that adjustment. This applies to a filter computed in
 the call or supplied from an earlier call. Passing an existing table to
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) or
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) or
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 forms no new update and does not repeat this ratio warning.
 
 ## References
@@ -203,9 +203,9 @@ conditional Gaussian nonlinear systems. *Journal of Nonlinear Science*
 
 ## See also
 
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md),
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md),
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 
 ## Examples
 

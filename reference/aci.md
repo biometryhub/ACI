@@ -3,10 +3,10 @@
 Runs the filter and smoother for a model and observed record and scores
 each time by the relative entropy of the smoother from the filter. By
 default, `aci()` uses
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
 which numerically integrates the backward smoothing equations, including
 the correlated-noise correction, independently of `keep`.
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 and `aci(table = ...)` instead use the online Theorem 3 smoother with
 the complete record. Their values at lag zero can therefore differ from
 default ACI at a finite time step.
@@ -40,7 +40,7 @@ aci(
 - obs:
 
   An observed trajectory, or anything
-  [`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md)
+  [`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md)
   accepts.
 
 - engine:
@@ -51,17 +51,17 @@ aci(
 - conditional:
 
   Optional `aci_conditional_spec`; see
-  [`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md).
+  [`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md).
 
 - table:
 
   Optional precomputed `lag_table`, whose online diagonal is used in
   place of the default smoother. The table fixes `stepper`, `nsub` and
   `regularize` when
-  [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+  [`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
   builds it, so supplying any of them with `table` is an error; give
   them to
-  [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md).
+  [`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md).
 
 - keep:
 
@@ -90,7 +90,7 @@ aci(
 - regularize:
 
   Covariance adjustment setting. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   `"none"` stops when a covariance fails the numerical checks. `"floor"`
   allows covariance adjustments so that the calculation can continue.
   One record covers the filter, smoother and any table this call builds,
@@ -119,9 +119,9 @@ give the contributions from differences in means and covariances. Its
 `meta` records `stepper` and `nsub`, the integration settings the filter
 and smoother ran under (`"explicit"` and `1L` for a result built on a
 reused table, which is what
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 admits), beside `engine`, `smoother_scheme` and `regularization`.
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 reads those two fields when the result kept no paths; see its help for
 what it then reports.
 
@@ -150,19 +150,19 @@ certify that the time step resolved the problem.
 
 A larger `nsub` does not take that null's value to 0; see the section
 "Sub-steps and steppers" in
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
 
 ## See also
 
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 for model requirements,
-[`aci_metric()`](https://biometryhub.github.io/ACI/reference/aci_metric.md)
+[`aci_metric()`](https://biometryhub.github.io/acir/reference/aci_metric.md)
 for the metric, and
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 and
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 for influence ranges. The [introductory
-vignette](https://biometryhub.github.io/ACI/doc/vignette-1-intro.md)
+vignette](https://biometryhub.github.io/acir/doc/vignette-1-intro.md)
 gives a worked example from model and observations to reconstruction,
 ACI and influence range.
 

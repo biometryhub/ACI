@@ -29,7 +29,7 @@ A symmetric positive-definite matrix of the same dimension as `R`.
 
 ## See also
 
-[`safe_chol()`](https://biometryhub.github.io/ACI/reference/safe_chol.md)
+[`safe_chol()`](https://biometryhub.github.io/acir/reference/safe_chol.md)
 
 ## Examples
 

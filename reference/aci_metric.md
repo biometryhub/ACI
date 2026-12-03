@@ -52,7 +52,7 @@ retains finite dispersion when it is representable, even if the ratio is
 not. Two or more hidden components use the trace and log-difference
 form, whose relative precision on the dispersion degrades as the two
 covariances approach each other.
-[`aci_metric_pair()`](https://biometryhub.github.io/ACI/reference/aci_metric_pair.md)
+[`aci_metric_pair()`](https://biometryhub.github.io/acir/reference/aci_metric_pair.md)
 documents that boundary with the measured figures, and uses the trace
 form at every dimension, so it and this function need not agree in the
 last digits on one-dimensional inputs.
@@ -61,13 +61,13 @@ If the initial one-dimensional signal calculation overflows, a scaled
 calculation avoids overflow of the intermediate mean difference or
 square. Signals that exceed the rounding range of double precision
 remain infinite. This fallback does not apply to
-[`aci_metric_pair()`](https://biometryhub.github.io/ACI/reference/aci_metric_pair.md)
+[`aci_metric_pair()`](https://biometryhub.github.io/acir/reference/aci_metric_pair.md)
 or multivariate paths.
 
 ## See also
 
-[`aci_metric_pair()`](https://biometryhub.github.io/ACI/reference/aci_metric_pair.md),
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
+[`aci_metric_pair()`](https://biometryhub.github.io/acir/reference/aci_metric_pair.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md)
 
 ## Examples
 

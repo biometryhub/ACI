@@ -35,8 +35,8 @@ divergence.
 
 ## See also
 
-[`lt_diag()`](https://biometryhub.github.io/ACI/reference/lt_diag.md),
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`lt_diag()`](https://biometryhub.github.io/acir/reference/lt_diag.md),
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 
 ## Examples
 

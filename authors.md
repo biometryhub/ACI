@@ -15,18 +15,18 @@
 ## Citation
 
 Source:
-[`inst/CITATION`](https://github.com/biometryhub/ACI/blob/main/inst/CITATION)
+[`inst/CITATION`](https://github.com/biometryhub/acir/blob/main/inst/CITATION)
 
 Moller, A. and Moldovan, M. (2026). acir: Assimilative Causal Inference
 for Conditional Gaussian Systems. R package version 0.2.2.
-https://github.com/biometryhub/ACI
+https://github.com/biometryhub/acir
 
     @Manual{,
       title = {acir: Assimilative Causal Inference for Conditional Gaussian Systems},
       author = {Aidan Moller and Max Moldovan},
       year = {2026},
       note = {R package version 0.2.2},
-      url = {https://github.com/biometryhub/ACI},
+      url = {https://github.com/biometryhub/acir},
     }
 
 Andreou, M., Chen, N. and Bollt, E. (2026). Assimilative causal

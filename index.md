@@ -1,10 +1,10 @@
 # acir
 
-[![R-CMD-check](https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml)
+[![R-CMD-check](https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml)
 [![Lifecycle:
-experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://github.com/biometryhub/ACI/blob/main/acir/API_STABILITY.md)
+experimental](https://img.shields.io/badge/lifecycle-experimental-orange.svg)](https://github.com/biometryhub/acir/blob/main/API_STABILITY.md)
 [![Licence:
-MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/biometryhub/ACI/blob/main/acir/LICENSE.md)
+MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](https://github.com/biometryhub/acir/blob/main/LICENSE.md)
 
 acir implements assimilative causal inference (ACI) for conditional
 Gaussian nonlinear systems. It reconstructs unobserved variables from a
@@ -18,7 +18,7 @@ Start with a model specifying the observed and hidden variables, a
 complete observation record on an equally spaced time grid, and an
 initial Gaussian distribution for the hidden variables. The first
 vignette,
-[`vignette("vignette-1-intro", package = "acir")`](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md),
+[`vignette("vignette-1-intro", package = "acir")`](https://biometryhub.github.io/acir/articles/vignette-1-intro.md),
 explains these inputs and walks through the reconstruction, ACI metric
 and influence range.
 
@@ -36,11 +36,10 @@ with its register row. Details are in `API_STABILITY.md`.
 
 ## Installation
 
-From a source checkout of this repository (the package lives in the
-`acir/` subdirectory):
+From the repository root:
 
 ``` sh
-R CMD INSTALL acir
+R CMD INSTALL .
 ```
 
 or directly from GitHub:
@@ -48,7 +47,7 @@ or directly from GitHub:
 ``` r
 
 # install.packages("remotes")
-remotes::install_github("biometryhub/ACI", subdir = "acir")
+remotes::install_github("biometryhub/acir")
 ```
 
 ## A first run

@@ -47,7 +47,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/biometryhub/ACI/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/biometryhub/acir/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -58,7 +58,7 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="acir">acir<a class="anchor" aria-label="anchor" href="#acir"></a>
 </h1></div>
-<p><a href="https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/biometryhub/ACI/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://github.com/biometryhub/ACI/blob/main/acir/API_STABILITY.md" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a> <a href="https://github.com/biometryhub/ACI/blob/main/acir/LICENSE.md" class="external-link"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="Licence: MIT"></a></p>
+<p><a href="https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml" class="external-link"><img src="https://github.com/biometryhub/acir/actions/workflows/R-CMD-check.yaml/badge.svg" alt="R-CMD-check"></a> <a href="https://github.com/biometryhub/acir/blob/main/API_STABILITY.md" class="external-link"><img src="https://img.shields.io/badge/lifecycle-experimental-orange.svg" alt="Lifecycle: experimental"></a> <a href="https://github.com/biometryhub/acir/blob/main/LICENSE.md" class="external-link"><img src="https://img.shields.io/badge/licence-MIT-blue.svg" alt="Licence: MIT"></a></p>
 <p>acir implements assimilative causal inference (ACI) for conditional Gaussian nonlinear systems. It reconstructs unobserved variables from a supplied model and observations, then measures how later observations change that reconstructed distribution. It also estimates the forward causal influence range, which summarises how far into the future those observations remain informative. The package consolidates <code>aci</code> and <code>aciR</code> into one implementation.</p>
 <p>Start with a model specifying the observed and hidden variables, a complete observation record on an equally spaced time grid, and an initial Gaussian distribution for the hidden variables. The first vignette, <code><a href="articles/vignette-1-intro.html">vignette("vignette-1-intro", package = "acir")</a></code>, explains these inputs and walks through the reconstruction, ACI metric and influence range.</p>
 <div class="section level2">
@@ -71,19 +71,19 @@
 <div class="section level2">
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
-<p>From a source checkout of this repository (the package lives in the <code>acir/</code> subdirectory):</p>
-<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL acir</span></code></pre></div>
+<p>From the repository root:</p>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="ex">R</span> CMD INSTALL .</span></code></pre></div>
 <p>or directly from GitHub:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"biometryhub/ACI"</span>, subdir <span class="op">=</span> <span class="st">"acir"</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"biometryhub/acir"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="a-first-run">A first run<a class="anchor" aria-label="anchor" href="#a-first-run"></a>
 </h2>
 <p>This example simulates a dyad, reconstructs its hidden variable, and plots the ACI metric. It uses the default initial uncertainty, for which the package issues a warning. The introductory vignette shows how to specify the initial mean and covariance explicitly.</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/biometryhub/ACI" class="external-link">acir</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/biometryhub/acir" class="external-link">acir</a></span><span class="op">)</span></span>
 <span><span class="va">model</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aci_dyad_model.html">aci_dyad_model</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aci_simulate.html">aci_simulate</a></span><span class="op">(</span><span class="va">model</span>, t_end <span class="op">=</span> <span class="fl">5</span>, dt <span class="op">=</span> <span class="fl">0.005</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
 <span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/aci.html">aci</a></span><span class="op">(</span><span class="va">model</span>, <span class="va">sim</span><span class="op">)</span></span>
@@ -105,8 +105,8 @@
   </main><aside class="col-md-3"><div class="links">
 <h2 data-toc-skip>Links</h2>
 <ul class="list-unstyled">
-<li><a href="https://github.com/biometryhub/ACI/" class="external-link">Browse source code</a></li>
-<li><a href="https://github.com/biometryhub/ACI/issues" class="external-link">Report a bug</a></li>
+<li><a href="https://github.com/biometryhub/acir/" class="external-link">Browse source code</a></li>
+<li><a href="https://github.com/biometryhub/acir/issues" class="external-link">Report a bug</a></li>
 </ul>
 </div>
 
@@ -121,6 +121,7 @@
 <div class="community">
 <h2 data-toc-skip>Community</h2>
 <ul class="list-unstyled">
+<li><a href="CONTRIBUTING.html">Contributing guide</a></li>
 <li><a href="SUPPORT.html">Getting help</a></li>
 </ul>
 </div>

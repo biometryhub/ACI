@@ -18,11 +18,11 @@ and the adaptive online smoother of Andreou, Chen & Li (2026)
 ## Details
 
 Start with
-[`vignette("vignette-1-intro")`](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md)
+[`vignette("vignette-1-intro")`](https://biometryhub.github.io/acir/articles/vignette-1-intro.md)
 for a complete workflow.
-[`vignette("vignette-2-advanced")`](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md)
+[`vignette("vignette-2-advanced")`](https://biometryhub.github.io/acir/articles/vignette-2-advanced.md)
 explains model assumptions, numerical settings and result fields.
-[`vignette("vignette-3-matlab")`](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.md)
+[`vignette("vignette-3-matlab")`](https://biometryhub.github.io/acir/articles/vignette-3-matlab.md)
 documents the reference comparisons, compatibility choices and their
 evidence.
 
@@ -30,11 +30,11 @@ evidence.
 
 Useful links:
 
-- <https://github.com/biometryhub/ACI>
+- <https://github.com/biometryhub/acir>
 
-- <https://biometryhub.github.io/ACI/>
+- <https://biometryhub.github.io/acir/>
 
-- Report bugs at <https://github.com/biometryhub/ACI/issues>
+- Report bugs at <https://github.com/biometryhub/acir/issues>
 
 ## Author
 

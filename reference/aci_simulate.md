@@ -28,8 +28,8 @@ Whatever the method returns: an `aci_sim` object, or a list of them when
 
 ## See also
 
-[`simulate.stochastic_model()`](https://biometryhub.github.io/ACI/reference/simulate.stochastic_model.md),
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`simulate.stochastic_model()`](https://biometryhub.github.io/acir/reference/simulate.stochastic_model.md),
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 
 ## Examples
 

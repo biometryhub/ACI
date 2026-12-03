@@ -12,18 +12,18 @@ gives an integrated value in nats times model time. This is influence
 under the supplied assumptions, not an empirically identified causal
 effect, intervention effect or significance statement. Numerical error
 can also produce a positive computed value.
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) documents
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) documents
 examples with independent observed and hidden processes, including
 positive results without any covariance correction. By default,
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) uses
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) uses
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
 which numerically integrates the backward smoothing equations,
 independently of `keep`.
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 and `aci(table = ...)` use the online Theorem 3 smoother with the
 complete record. Their values at lag zero can therefore differ from
 default ACI.
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 summarizes the duration of influence on the discrete time grid. A finite
 adaptive table is labelled `objective_on_truncated_table`; its
 `tail_bound` field is a heuristic tail estimate and must not be
@@ -44,5 +44,5 @@ assimilative causal inference. arXiv:2510.21889v2, 4 August 2026.
 
 ## See also
 
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md),
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md),
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)

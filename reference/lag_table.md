@@ -40,7 +40,7 @@ lag_table(
 - obs:
 
   An observed trajectory, or anything
-  [`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md)
+  [`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md)
   accepts.
 
 - mode:
@@ -78,20 +78,20 @@ lag_table(
   Optional precomputed complete smoother path from the same calculation.
   A backward-equation smoother is recomputed using Theorem 3, with a
   warning. An
-  [`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+  [`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md)
   path is not accepted here. Its kind is `"online"`, including when
   `lag = Inf`.
 
 - conditional:
 
   Optional `aci_conditional_spec`; see
-  [`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md).
+  [`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md).
 
 - init:
 
   Initial Gaussian prior at the first observation time, supplied as a
   list with mean vector `mean` and covariance matrix `cov`. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   If `filter` is supplied, its stored prior is used and any explicit
   `init` must agree with it. Other entries are errors, except `source`,
   which is carried by a stored `meta$init`.
@@ -107,15 +107,15 @@ lag_table(
 - regularize:
 
   Covariance adjustment setting. See
-  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  [`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
   One `meta$regularization` record covers the filter, reference smoother
   and covariance matrices used in the divergence calculations. If a
   supplied filter carries earlier adjustments, they are included and the
   combined record has `policy = "floor"`, even when this call permits no
   new adjustments. New or inherited adjustments raise one
   `aci_warn_regularized`. Reusing the finished table in
-  [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) or
-  [`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+  [`aci()`](https://biometryhub.github.io/acir/reference/aci.md) or
+  [`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
   carries its record without repeating this warning. Covariance
   adjustments do not establish the accuracy of the divergences or the
   ranges calculated from them.
@@ -130,15 +130,15 @@ An object of class `lag_table`, with times `t`, observation step `dt`,
 retained divergence `rows`, and maximum retained lag `L` in observation
 steps for each row. `diag` contains the lag-zero divergences. `tailbnd`
 contains heuristic tail estimates, not certified error bounds. Use
-[`lt_diag()`](https://biometryhub.github.io/ACI/reference/lt_diag.md),
-[`lt_row()`](https://biometryhub.github.io/ACI/reference/lt_row.md) and
-[`lt_tail_bound()`](https://biometryhub.github.io/ACI/reference/lt_tail_bound.md)
+[`lt_diag()`](https://biometryhub.github.io/acir/reference/lt_diag.md),
+[`lt_row()`](https://biometryhub.github.io/acir/reference/lt_row.md) and
+[`lt_tail_bound()`](https://biometryhub.github.io/acir/reference/lt_tail_bound.md)
 to read these values.
 
 ## Details
 
 The reference uses the numerical approximation described in
-[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md),
+[`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md),
 including its limitations and the `aci_warn_leading_order` diagnostic.
 
 ## References
@@ -156,8 +156,8 @@ conditional Gaussian nonlinear systems. *Journal of Nonlinear Science*
 
 ## See also
 
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md),
-[`lt_row()`](https://biometryhub.github.io/ACI/reference/lt_row.md)
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md),
+[`lt_row()`](https://biometryhub.github.io/acir/reference/lt_row.md)
 
 ## Examples
 

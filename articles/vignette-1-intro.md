@@ -3,7 +3,7 @@
 This tutorial takes you from a simulated observation record to a
 reconstruction, an ACI curve and a forward influence range. You need
 basic R and an installed copy of acir. Load it with
-[`library(acir)`](https://github.com/biometryhub/ACI). The simulation
+[`library(acir)`](https://github.com/biometryhub/acir). The simulation
 supplies a hidden path for comparison. Your own observations need not
 include that path.
 
@@ -34,18 +34,18 @@ In a regression workflow the model is the output:
 coefficients. Here the model is the input, a statement of how the
 observed and hidden variables evolve and how noisy each is, supplied
 before the question is asked. You can use a built-in model such as
-[`aci_dyad_model()`](https://biometryhub.github.io/ACI/reference/aci_dyad_model.md),
+[`aci_dyad_model()`](https://biometryhub.github.io/acir/reference/aci_dyad_model.md),
 or supply its coefficient functions through
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md).
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md).
 The package does not learn the model from the record. The [model
-guide](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.html#models-and-observations)
+guide](https://biometryhub.github.io/acir/articles/vignette-2-advanced.html#models-and-observations)
 explains the requirements and constructor choices.
 
 ## 3. A worked example
 
 The separate filter and smoother calls let you inspect the
 reconstructions compared by
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md).
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md).
 
 The example uses a dyad: two coupled scalar processes, with x_1 observed
 and y hidden. The `d_x` and `d_y` parameters set damping, `f_x` and
@@ -69,7 +69,7 @@ head(dat, 3)
 
 The engine takes an observation object instead of a data frame, so the
 observed column goes through
-[`observed_trajectory()`](https://biometryhub.github.io/ACI/reference/observed_trajectory.md).
+[`observed_trajectory()`](https://biometryhub.github.io/acir/reference/observed_trajectory.md).
 That call is also the way in for your own data. It requires a finite
 value for every observed variable at each time, with equal spacing
 between the supplied times. It derives the time step from that spacing.
@@ -87,11 +87,11 @@ ob
 Supply the model, the observations and a prior on the hidden state. Here
 `init` specifies a Gaussian prior with mean zero and variance one at the
 first observation time, before using the observations.
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md)
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md)
 and
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md)
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md)
 return the two reconstructions, and
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) runs the
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) runs the
 pair and computes the ACI value at each time point.
 
 ``` r
@@ -190,7 +190,7 @@ two spreads.
 ## 5. The influence range
 
 For how long does y_t influence the future of x_1?
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+[`aci_range()`](https://biometryhub.github.io/acir/reference/aci_range.md)
 answers for selected target times t, called anchors in the package. The
 `anchors` argument takes observation indices. Here it selects every 25th
 observation time, starting with the first:
@@ -249,7 +249,7 @@ conventions each number is computed under.
 
 Read `tau` together with `M` and `status`: a long duration can accompany
 a small information update. The [range
-guide](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.html#forward-range)
+guide](https://biometryhub.github.io/acir/articles/vignette-2-advanced.html#forward-range)
 covers chosen divergence thresholds and `NA` or flagged ranges.
 
 ## 6. Scope and further examples
@@ -263,21 +263,21 @@ backward range, significance testing and the ensemble engine for systems
 outside the class are not in this release.
 
 - [The closed-form ACI
-  engine](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md)
+  engine](https://biometryhub.github.io/acir/articles/vignette-2-advanced.md)
   covers model construction, numerical settings and conditional
   questions.
 - [Reproducing the reference MATLAB
-  codebase](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.md)
+  codebase](https://biometryhub.github.io/acir/articles/vignette-3-matlab.md)
   documents comparisons with the authors’ reference implementation.
-- [`?aci`](https://biometryhub.github.io/ACI/reference/aci.md),
-  [`?aci_range`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+- [`?aci`](https://biometryhub.github.io/acir/reference/aci.md),
+  [`?aci_range`](https://biometryhub.github.io/acir/reference/aci_range.md)
   and
-  [`?aci_references`](https://biometryhub.github.io/ACI/reference/aci_references.md)
+  [`?aci_references`](https://biometryhub.github.io/acir/reference/aci_references.md)
   document arguments, returned fields and sources. The guides are also
   available through
-  [`vignette("vignette-2-advanced")`](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md)
+  [`vignette("vignette-2-advanced")`](https://biometryhub.github.io/acir/articles/vignette-2-advanced.md)
   and
-  [`vignette("vignette-3-matlab")`](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.md).
+  [`vignette("vignette-3-matlab")`](https://biometryhub.github.io/acir/articles/vignette-3-matlab.md).
 
 ## References
 

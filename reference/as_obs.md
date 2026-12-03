@@ -40,14 +40,14 @@ as_obs(x, ...)
 ## Value
 
 An object of class `obs_traj`; see
-[`observed_trajectory()`](https://biometryhub.github.io/ACI/reference/observed_trajectory.md).
+[`observed_trajectory()`](https://biometryhub.github.io/acir/reference/observed_trajectory.md).
 
 ## Methods (by class)
 
 - `as_obs(obs_traj)`: Returns an existing `obs_traj` unchanged, without
   revalidating its fields. To change the observations, build a new
   record with
-  [`observed_trajectory()`](https://biometryhub.github.io/ACI/reference/observed_trajectory.md)
+  [`observed_trajectory()`](https://biometryhub.github.io/acir/reference/observed_trajectory.md)
   instead of modifying an existing object.
 
 - `as_obs(matrix)`: Builds a uniform grid from `dt` and `t0` for a
@@ -57,7 +57,7 @@ An object of class `obs_traj`; see
 
 ## See also
 
-[`observed_trajectory()`](https://biometryhub.github.io/ACI/reference/observed_trajectory.md)
+[`observed_trajectory()`](https://biometryhub.github.io/acir/reference/observed_trajectory.md)
 
 ## Examples
 

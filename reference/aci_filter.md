@@ -36,7 +36,7 @@ aci_filter(model, obs, ...)
 - obs:
 
   An observed trajectory, or anything
-  [`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md)
+  [`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md)
   accepts.
 
 - ...:
@@ -56,7 +56,7 @@ aci_filter(model, obs, ...)
 
   Optional `aci_conditional_spec` selecting a conditional ACI reduction;
   see
-  [`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md).
+  [`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md).
 
 - stepper:
 
@@ -75,7 +75,7 @@ aci_filter(model, obs, ...)
   option `aci.regularize`. When unset, the default is `"none"`. `"none"`
   stops with `aci_error_covariance_not_spd`, naming the affected
   calculation, grid index and time. `"floor"` uses
-  [`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md)
+  [`spd_floor()`](https://biometryhub.github.io/acir/reference/spd_floor.md)
   to adjust a finite covariance by raising eigenvalues below a small
   positive threshold. Non-finite covariances can still cause the
   calculation to stop. Adjustments are recorded in
@@ -151,8 +151,8 @@ filter mean and covariance at their values at the start of each
 interval. More sub-steps can improve the smoothed moments and ACI
 without removing the error from those fixed values. In the uncoupled
 example in
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md), where the
-exact ACI is 0, the largest ACI falls from 1.4660 at `nsub = 1` to
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md), where
+the exact ACI is 0, the largest ACI falls from 1.4660 at `nsub = 1` to
 0.0141 at `nsub = 20` and 0.0121 at `nsub = 10000`. Agreement as `nsub`
 increases does not establish an exact smoother or ACI value.
 
@@ -163,9 +163,9 @@ stepper, and it can still fail with `aci_error_covariance_not_spd`.
 
 ## See also
 
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md),
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md),
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
 
 ## Examples
 

@@ -20,13 +20,13 @@ aci_conditional_reduce(model, obs, spec)
 - obs:
 
   An observed trajectory, or anything
-  [`as_obs()`](https://biometryhub.github.io/ACI/reference/as_obs.md)
+  [`as_obs()`](https://biometryhub.github.io/acir/reference/as_obs.md)
   accepts.
 
 - spec:
 
   A `aci_conditional_spec` object; see
-  [`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md).
+  [`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md).
 
 ## Value
 
@@ -39,13 +39,13 @@ target and conditioning channels.
 The process noises driving `x_A` and `x_B` must have zero
 cross-covariance along the observed path. The function rejects a model
 that violates this requirement. See
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)
 for the masking alternative and the conditions under which the two
 methods agree.
 
 ## See also
 
-[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+[`aci_conditional()`](https://biometryhub.github.io/acir/reference/aci_conditional.md)
 
 ## Examples
 

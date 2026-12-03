@@ -77,12 +77,12 @@ An object of class `cgns_model`.
 The function checks this form at several input values and stops with an
 error if a check fails. The drifts must have this form throughout the
 model, including at inputs not checked by the function. See
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 for the state variables and noise assumptions.
 
 ## See also
 
-[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+[`aci_model()`](https://biometryhub.github.io/acir/reference/aci_model.md)
 
 ## Examples
 

@@ -106,16 +106,16 @@ The observed process-noise covariance per unit time is
 `(t, x)`. This product is called the observation-noise Gram matrix in
 diagnostics. It describes process noise, not independent sensor error.
 The package checks its relative conditioning before assimilation. See
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
 
 Do not assign into an existing model, as in `m$Lx <- ...`. No warning or
 error is given, and an assigned drift coefficient (`Lx`, `fx`, `Ly` or
 `fy`) changes the results of
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md),
-[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
-[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md),
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
-and [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) but
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md),
+[`aci_smoother()`](https://biometryhub.github.io/acir/reference/aci_smoother.md),
+[`aci_online()`](https://biometryhub.github.io/acir/reference/aci_online.md),
+[`lag_table()`](https://biometryhub.github.io/acir/reference/lag_table.md)
+and [`aci()`](https://biometryhub.github.io/acir/reference/aci.md) but
 not those of [`simulate()`](https://rdrr.io/r/stats/simulate.html). An
 assigned diffusion coefficient (`Sx1`, `Sx2`, `Sy1` or `Sy2`) changes
 all of them. To change a parameter, build a new model with
@@ -123,9 +123,9 @@ all of them. To change a parameter, build a new model with
 
 ## See also
 
-[`aci_model_from_affine()`](https://biometryhub.github.io/ACI/reference/aci_model_from_affine.md),
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md),
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
+[`aci_model_from_affine()`](https://biometryhub.github.io/acir/reference/aci_model_from_affine.md),
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md),
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md)
 
 ## Examples
 

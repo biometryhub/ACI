@@ -30,7 +30,7 @@ with a positive value added to its diagonal.
 
 ## See also
 
-[`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md)
+[`spd_floor()`](https://biometryhub.github.io/acir/reference/spd_floor.md)
 
 ## Examples
 

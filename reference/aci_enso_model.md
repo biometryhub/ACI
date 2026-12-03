@@ -78,7 +78,7 @@ aci_enso_model(
   filter and smoother do. Omitting the term can change the reconstructed
   means and ACI. It leaves covariances unchanged. The MATLAB vignette
   shows the [comparison and other differences from the
-  script](https://biometryhub.github.io/ACI/doc/vignette-3-matlab.html#tc-compatibility).
+  script](https://biometryhub.github.io/acir/doc/vignette-3-matlab.html#tc-compatibility).
 
 ## Value
 
@@ -90,8 +90,8 @@ approximation requires prescribed input series and refuses simulation.
 ## Prior for several hidden variables
 
 Supply the hidden state's initial mean and covariance through `init` in
-[`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) or
-[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+[`aci()`](https://biometryhub.github.io/acir/reference/aci.md) or
+[`aci_filter()`](https://biometryhub.github.io/acir/reference/aci_filter.md).
 If `init$cov` is omitted, the package uses the same variance for all
 hidden variables and zero covariances between them. With this default,
 the first covariance update fails in the example below.
@@ -103,7 +103,7 @@ covariance of the coupled model. For an application, choose `init` to
 represent the initial uncertainty and assess sensitivity to the prior
 and numerical settings. The advanced vignette illustrates these choices
 in [Compare prior choices and covariance
-adjustments](https://biometryhub.github.io/ACI/doc/vignette-2-advanced.html#enso-prior-example).
+adjustments](https://biometryhub.github.io/acir/doc/vignette-2-advanced.html#enso-prior-example).
 
 ## T_C hidden (zeroth-order)
 
