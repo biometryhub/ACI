@@ -21,7 +21,6 @@
 ^cran-comments\.md$
 ^dev($|/)
 ^CONTRIBUTING\.md$
-^REVIEW\.md$
 ^SECURITY\.md$
 ^docs($|/)
 ^matlab_reference(_fbcir|_enkbs)?($|/)
