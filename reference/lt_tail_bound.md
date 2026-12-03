@@ -30,6 +30,15 @@ lt_tail_bound(x, j = NULL)
 
 Numeric vector of heuristic tail estimates.
 
+## See also
+
+[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+for retention settings and
+[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+for influence ranges. The advanced vignette compares truncated and
+complete tables under [Table storage
+arguments](https://biometryhub.github.io/ACI/doc/vignette-2-advanced.html#table-storage-arguments).
+
 ## Examples
 
 ``` r

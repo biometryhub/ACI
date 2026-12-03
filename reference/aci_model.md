@@ -1,11 +1,16 @@
 # Conditional-Gaussian nonlinear system
 
-Constructs a conditional-Gaussian nonlinear system, in which the
-observed drift is affine in the hidden state and the hidden drift is
-linear in it, so that the conditional statistics of the hidden component
-are Gaussian in closed form. The noise is described by up to two shared
-Wiener channels, so that correlated observation and signal noise can be
-represented.
+Constructs a conditional-Gaussian nonlinear system. The hidden state `y`
+contains the candidate causes reconstructed from the observed process
+`x`. Both drifts, the deterministic rates of change, are affine in `y`:
+they have the form `L %*% y + f`, linear in `y` plus a term independent
+of it. The diffusion matrices set the amplitudes and correlations of
+process noise and must not depend on `y`. With a Gaussian initial prior,
+which specifies the hidden state's initial mean and uncertainty, the
+filter and smoother distributions are Gaussian conditional on the
+observed path. Two independent Wiener processes (Brownian motion) may
+each drive both `x` and `y`, allowing correlated process noise between
+them.
 
 ## Usage
 
@@ -39,8 +44,8 @@ aci_model(
 
 - Ly:
 
-  Function of `(t, x)` giving the hidden self-drift, an `l` by `l`
-  matrix.
+  Function of `(t, x)` giving the coefficient multiplying `y` in its own
+  drift, an `l` by `l` matrix.
 
 - fy:
 
@@ -95,6 +100,13 @@ diffusion-channel counts. Random-number generation or result-changing
 mutable state inside a coefficient function is outside the model
 contract. Closed-form execution may realise each coefficient once on the
 observation grid and reuse that realised path.
+
+The observed process-noise covariance per unit time is
+`Sx1 %*% t(Sx1) + Sx2 %*% t(Sx2)`, with the blocks evaluated at
+`(t, x)`. This product is called the observation-noise Gram matrix in
+diagnostics. It describes process noise, not independent sensor error.
+The package checks its relative conditioning before assimilation. See
+[`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
 
 Do not assign into an existing model, as in `m$Lx <- ...`. No warning or
 error is given, and an assigned drift coefficient (`Lx`, `fx`, `Ly` or

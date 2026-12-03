@@ -1,8 +1,11 @@
 # Gaussian relative entropy along a pair of paths
 
 Evaluates the relative entropy at every time of two assimilation paths
-on a common grid. Gaussian relative entropy is oriented as smoother
-relative to filter.
+on a common grid. For ACI, supply the smoother as `p` and the filter as
+`q`. Both paths must describe the same hidden variables in the same
+order, using the same model, initial distribution and observation
+record. The function checks compatible dimensions and times, not those
+scientific assumptions.
 
 ## Usage
 
@@ -14,11 +17,12 @@ aci_metric(p, q, decompose = TRUE)
 
 - p:
 
-  A `da_path_gaussian` object, the integrating distribution.
+  A `da_path_gaussian` object, the smoother path for ACI.
 
 - q:
 
-  A `da_path_gaussian` object on the same time grid.
+  A `da_path_gaussian` object on the same time grid, the filter path for
+  ACI. Relative entropy is computed as `p` relative to `q`.
 
 - decompose:
 
@@ -27,11 +31,13 @@ aci_metric(p, q, decompose = TRUE)
 ## Value
 
 A data frame with the time column `t` and either `total` alone or
-`total`, `signal` and `dispersion`. `aci_metric()` keeps no
-regularization record of its own: it scores the paths it is given, so a
-score computed from floored moments is itself regularized without saying
-so. Read `p$meta$regularization` and `q$meta$regularization` for the
-record the input paths were computed under.
+`total`, `signal` and `dispersion`. The metric columns are in nats
+(natural logarithms). `aci_metric()` scores the supplied means and
+covariances and keeps no record of covariance adjustments itself. If
+either input covariance was adjusted, the score describes those modified
+distributions. Read `p$meta$regularization` and `q$meta$regularization`
+for the settings and adjustments recorded when the input paths were
+computed.
 
 ## Details
 

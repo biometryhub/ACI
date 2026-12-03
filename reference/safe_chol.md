@@ -1,9 +1,11 @@
-# Cholesky with escalating jitter ladder
+# Cholesky factor with optional diagonal adjustment
 
-Returns the Cholesky factor of a square numeric matrix, adding an
-escalating ridge to the diagonal when the unmodified matrix is not
-numerically positive definite. The ladder runs from `1e-12` to `1e-6`
-relative to the mean diagonal entry.
+Symmetrises a square numeric matrix and attempts a Cholesky
+factorisation. If it fails, adds progressively larger positive values to
+the diagonal, from `1e-12` to `1e-6` times the mean diagonal entry. The
+multiplier uses a scale of 1 if the mean diagonal entry is non-positive
+or not finite. Raises an error if none of these adjustments permits the
+factorisation.
 
 ## Usage
 
@@ -23,8 +25,8 @@ safe_chol(R, where = "covariance")
 
 ## Value
 
-Upper-triangular Cholesky factor of `R`, possibly of `R` plus a diagonal
-ridge.
+Upper-triangular Cholesky factor of the symmetrised matrix, possibly
+with a positive value added to its diagonal.
 
 ## See also
 

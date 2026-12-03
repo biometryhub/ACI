@@ -1,26 +1,25 @@
 # Getting help with acir
 
-## Reading first
+## Guides and function help
 
-Three articles ship with the package, and between them they answer most
-questions.
+To read an article, run its command in R.
 
 - *Assimilative causal inference (ACI) in R* walks the whole workflow on
   a worked example.
-- *The closed-form ACI engine* documents the machinery underneath: how
-  models are written, what the filter, smoother and online-smoother
-  arguments do, and which conventions each reported number is computed
-  under.
-- *Reproducing the reference MATLAB codebase* records which quantities
-  are graded against the authors’ implementation, where the package
-  departs from it deliberately, and how far each correspondence has been
-  checked.
+  [`vignette("vignette-1-intro", package = "acir")`](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md)
+- *The closed-form ACI engine* explains how to write a model, choose
+  filter, smoother and online smoother arguments, and interpret their
+  outputs.
+  [`vignette("vignette-2-advanced", package = "acir")`](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md)
+- *Reproducing the reference MATLAB codebase* explains comparison
+  settings, differences from the reference scripts and the available
+  evidence.
+  [`vignette("vignette-3-matlab", package = "acir")`](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.md)
 
-`vignette(package = "acir")` lists them. Function documentation is
-available through
-[`?aci`](https://biometryhub.github.io/ACI/reference/aci.md),
+See [`?aci`](https://biometryhub.github.io/ACI/reference/aci.md) for
+reconstruction and information values, or
 [`?aci_range`](https://biometryhub.github.io/ACI/reference/aci_range.md)
-and the rest.
+for influence ranges.
 
 ## Asking a question
 
@@ -35,24 +34,21 @@ line.
 
 ## Reporting a numerical disagreement
 
-These are the most valuable reports this package receives, and they are
-treated as findings rather than as support requests. The issue tracker
-offers a template for them.
+The issue tracker offers a template for numerical disagreements.
 
 Please include the system, the parameters, the quantity that disagrees,
 and the size of the disagreement. If you have compared against another
-implementation, say which one and at what settings. Conventions differ
-between implementations in ways that look like disagreements and are
-not, so naming the settings matters.
+implementation, say which one and at what settings. Different initial
+distributions, grids or integration conventions can produce different
+results, so include those choices in the report.
 
-`tools/oracle/parity/` in the repository holds the harness used to grade
-this package against the authors’ reference, and
-`inst/evidence/register.csv` records the tolerance each graded quantity
-meets, so a disagreement can be read against the tolerance it is
-supposed to sit inside.
+`inst/evidence/register.csv` names each comparison’s reference and
+tolerance. The references have different origins. See
+`inst/validation/README.md` for their scope. `tools/oracle/parity/` in
+the repository holds the comparison harnesses and associated records.
 
 ## Reporting a defect
 
-Also the issue tracker. A defect report is most useful with the output
-of [`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html), the call
+Report defects through the same issue tracker, with the output of
+[`sessionInfo()`](https://rdrr.io/r/utils/sessionInfo.html), the call
 that produced the problem, and what you expected instead.

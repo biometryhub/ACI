@@ -1,10 +1,9 @@
-# CGNS model from an affine-in-hidden drift pair
+# CGNS model from drifts affine in the hidden state
 
-Recovers the conditional-Gaussian coefficients from drift functions
-written in terms of the full state, by exact affine differencing. The
-supplied functions are checked before they are replaced by the
-reconstructed representation, so a drift that is not affine in the
-hidden state is rejected rather than silently linearised.
+Constructs a conditional-Gaussian model from the full observed and
+hidden drift functions. At each time and observed state, both drifts
+must be affine in the hidden state `y`: a linear function of `y` plus a
+constant.
 
 ## Usage
 
@@ -72,6 +71,14 @@ aci_model_from_affine(
 ## Value
 
 An object of class `cgns_model`.
+
+## Details
+
+The function checks this form at several input values and stops with an
+error if a check fails. The drifts must have this form throughout the
+model, including at inputs not checked by the function. See
+[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+for the state variables and noise assumptions.
 
 ## See also
 

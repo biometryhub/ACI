@@ -41,7 +41,7 @@
 <div id="api-stability" class="section level1">
 
 <p>acir is at version 0.x. What that means for a user:</p>
-<ul><li>The numerical core is fixed. Every graded quantity reproduces the comparator its row names in <code>inst/evidence/register.csv</code> (the outputs of MATLAB harnesses adapted from the method authors’ scripts where such outputs exist, and otherwise a source-derived run, an independent transcription of the published equations, or an analytic identity) to that row’s tolerance, and a change that moved a number beyond round-off would be a change of method, not a release.</li>
+<ul><li>Numerical comparisons are defined by <code>inst/evidence/register.csv</code>. Each row names the quantity, its reference and the comparison tolerance. References include outputs from MATLAB harnesses adapted from the method authors’ scripts, source-derived runs, independent transcriptions and analytic identities. Agreement within the recorded tolerances applies to the cases listed in the register. Numerical results may change between releases, and a change to a registered value is announced in <code>NEWS.md</code> with its register row.</li>
 <li>The public interface may still change before 1.0: argument names, the shape of returned objects, and the names of the model coefficient functions. Every such change is announced in <code>NEWS.md</code> under a “Breaking changes” heading, with the old form kept working for one minor version where that is possible.</li>
 <li>From 1.0, the interface follows semantic versioning: breaking changes only at a major version, with a deprecation period.</li>
 </ul><p>Bugs and numerical disagreements: <a href="https://github.com/biometryhub/ACI/issues" class="external-link uri">https://github.com/biometryhub/ACI/issues</a>.</p>

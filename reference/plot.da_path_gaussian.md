@@ -1,6 +1,9 @@
 # Plot a Gaussian assimilation path
 
-Plot a Gaussian assimilation path
+Draws the mean and the mean plus or minus two standard deviations for
+one hidden variable. These lines show uncertainty under the supplied
+model and observations. Known hidden values can be overlaid for
+comparison.
 
 ## Usage
 
@@ -17,7 +20,7 @@ plot(x, component = 1, truth = NULL, ...)
 
 - component:
 
-  Integer index of the hidden component to draw.
+  Integer index of the hidden variable to draw.
 
 - truth:
 

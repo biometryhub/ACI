@@ -2,9 +2,10 @@
 
 andreou2026aci supplementary model (SI.4.2; ACI_code
 noisy_predator_prey) Construct either causal partition of the stochastic
-Lotka-Volterra example used in andreou2026aci. The two partitions should
-be compared separately because the supplied MATLAB file contains
-sequential direction-specific blocks.
+Lotka-Volterra example used in andreou2026aci. The supplied MATLAB file
+simulates the two causal directions in separate blocks. To compare
+directions on a shared record, use one joint trajectory and report the
+initial prior and numerical settings for each partition.
 
 ## Usage
 

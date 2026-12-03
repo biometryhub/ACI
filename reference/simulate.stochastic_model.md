@@ -1,8 +1,9 @@
 # Simulate a stochastic or conditional-Gaussian model
 
-Generates truth-twin realisations by Euler-Maruyama integration,
-optionally retaining the hidden path and the driving Wiener increments
-so that a later ensemble smoother can reuse them.
+Generates observed and hidden trajectories by Euler-Maruyama
+integration. The hidden path can be retained for comparison with a
+reconstruction, and the driving Wiener increments can be retained for
+inspection. This release does not provide an ensemble smoother.
 
 ## Usage
 

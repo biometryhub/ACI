@@ -1,9 +1,9 @@
 # Reduce a model by prescribing the conditioning channels
 
-Rewrites a model so that the conditioning observed channels enter as
-known forcing rather than as observations to be assimilated, leaving the
-target channels as the only observed process. x_B becomes prescribed
-forcing in the (x_A, y) system.
+Rewrites a model so that the conditioning channels `x_B` enter its
+equations as known time series. Only the target channels `x_A` then
+update the hidden state `y`. The supplied values of `x_B` are looked up
+on the observation grid. They are not interpolated.
 
 ## Usage
 
@@ -30,7 +30,18 @@ aci_conditional_reduce(model, obs, spec)
 
 ## Value
 
-A list with the reduced `model` and the reduced `obs`.
+A list with the reduced `model`, the reduced observations `obs`, and
+`map`, whose entries `A` and `B` give the original column indices of the
+target and conditioning channels.
+
+## Details
+
+The process noises driving `x_A` and `x_B` must have zero
+cross-covariance along the observed path. The function rejects a model
+that violates this requirement. See
+[`aci_conditional()`](https://biometryhub.github.io/ACI/reference/aci_conditional.md)
+for the masking alternative and the conditions under which the two
+methods agree.
 
 ## See also
 

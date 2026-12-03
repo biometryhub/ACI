@@ -1,18 +1,30 @@
 # acir: Assimilative Causal Inference for Conditional Gaussian Systems
 
-Causal inference as a Bayesian inverse problem via data assimilation,
-restricted to the closed-form engine for conditional Gaussian nonlinear
-systems (CGNS). Implements the assimilative causal inference (ACI)
-metric, closed-form CGNS filtering and smoothing, the Theorem 3
-lagged-divergence table with its online smoother, conditional ACI
-masking, the forward causal influence range, and the benchmark models of
-the reference 'MATLAB' codebase. Based on Andreou, Chen & Bollt (2026)
+Implements assimilative causal inference (ACI) for conditional Gaussian
+nonlinear systems (CGNS). Reconstructs unobserved variables from a
+supplied stochastic model and observations, and measures how later
+observations change the reconstructed distribution. Provides filtering
+and smoothing based on closed-form CGNS equations, lag tables, online
+smoothing, conditional ACI and forward causal influence ranges, with
+benchmark models from the reference 'MATLAB' codebase. Based on Andreou,
+Chen & Bollt (2026)
 [doi:10.1038/s41467-026-68568-0](https://doi.org/10.1038/s41467-026-68568-0)
 , with the causal influence range of Andreou & Chen (2026)
 [doi:10.48550/arXiv.2510.21889](https://doi.org/10.48550/arXiv.2510.21889)
 and the adaptive online smoother of Andreou, Chen & Li (2026)
 [doi:10.1007/s00332-026-10271-x](https://doi.org/10.1007/s00332-026-10271-x)
 .
+
+## Details
+
+Start with
+[`vignette("vignette-1-intro")`](https://biometryhub.github.io/ACI/articles/vignette-1-intro.md)
+for a complete workflow.
+[`vignette("vignette-2-advanced")`](https://biometryhub.github.io/ACI/articles/vignette-2-advanced.md)
+explains model assumptions, numerical settings and result fields.
+[`vignette("vignette-3-matlab")`](https://biometryhub.github.io/ACI/articles/vignette-3-matlab.md)
+documents the reference comparisons, compatibility choices and their
+evidence.
 
 ## See also
 

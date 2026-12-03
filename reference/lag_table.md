@@ -1,9 +1,13 @@
-# Finite-lag divergence table
+# Divergences across observation lags
 
-Builds the table of finite-lag divergences consumed by the causal
-influence range estimators. A lag table uses the complete online Theorem
-3 smoother as its reference. That reference costs O(N) time-point work;
-table construction then costs work proportional to the retained lag
+Builds the lag table used to calculate causal influence ranges. Each row
+holds one hidden-state time fixed and compares its reconstruction using
+the complete record with reconstructions using observations through
+later cutoffs. The entries are the relative entropy of the
+complete-record distribution from the distribution using observations
+through each cutoff. The reference is the complete online Theorem 3
+smoother. Its calculation costs O(N) work for N observation intervals.
+Table construction then costs work proportional to the retained lag
 cells, with O(N^2) cells for a full table in the worst case.
 
 ## Usage
@@ -41,29 +45,42 @@ lag_table(
 
 - mode:
 
-  Either `"forward"` or `"full"`, selecting which cells are retained.
+  `"forward"` allows adaptive truncation. `"full"` retains every row
+  through the end of the record, ignores `tol` and `window`, and
+  requires `max_lag = Inf`.
 
 - tol:
 
-  Non-negative tolerance below which a row is frozen by the adaptive
-  storage rule; 0 turns freezing off.
+  Non-negative threshold for the current divergence plus a heuristic
+  estimate of the remaining tail. Once the test passes for `window`
+  consecutive eligible steps, no more cells are retained in that row.
+  Zero disables this rule, but does not remove a finite `max_lag` cap.
 
 - window:
 
-  Number of consecutive steps a row must stay below `tol` before it is
-  frozen.
+  Positive whole number of consecutive eligible steps required by the
+  `tol` rule.
 
 - max_lag:
 
-  Maximum positive lag retained, or `Inf` for no cap.
+  Maximum positive lag retained, in observation steps: a positive whole
+  number, or `Inf` for no cap.
 
 - filter:
 
-  Optional precomputed filter path.
+  Optional precomputed filter path from the same model, observations,
+  prior and conditional specification. A filter using an implicit
+  stepper or more than one step per interval is recomputed with a
+  warning, using its stored prior.
 
 - smoother:
 
-  Optional precomputed smoother path.
+  Optional precomputed complete smoother path from the same calculation.
+  A backward-equation smoother is recomputed using Theorem 3, with a
+  warning. An
+  [`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
+  path is not accepted here. Its kind is `"online"`, including when
+  `lag = Inf`.
 
 - conditional:
 
@@ -72,9 +89,12 @@ lag_table(
 
 - init:
 
-  Optional list with the initial hidden `mean` and `cov`. Any other
-  entry is an error, except `source`, which a stored `meta$init`
-  carries.
+  Initial Gaussian prior at the first observation time, supplied as a
+  list with mean vector `mean` and covariance matrix `cov`. See
+  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  If `filter` is supplied, its stored prior is used and any explicit
+  `init` must agree with it. Other entries are errors, except `source`,
+  which is carried by a stored `meta$init`.
 
 - stepper:
 
@@ -86,20 +106,19 @@ lag_table(
 
 - regularize:
 
-  Covariance policy for this call; see
+  Covariance adjustment setting. See
   [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
-  One record covers the filter, the Theorem 3 reference smoother and
-  every relative-entropy denominator the table forms, and is returned in
-  `meta$regularization`; a call in which a floor fires also raises one
-  `aci_warn_regularized`. A supplied `filter` that took a floor adds its
-  events to that record, which then reads policy `"floor"`, and the call
-  warns. [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md)
-  and
+  One `meta$regularization` record covers the filter, reference smoother
+  and covariance matrices used in the divergence calculations. If a
+  supplied filter carries earlier adjustments, they are included and the
+  combined record has `policy = "floor"`, even when this call permits no
+  new adjustments. New or inherited adjustments raise one
+  `aci_warn_regularized`. Reusing the finished table in
+  [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) or
   [`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
-  carry a table's record and do not warn again. Flooring changes the
-  numerical covariance so that the recursion can continue; it
-  establishes nothing about the accuracy of the divergences the table
-  stores or of anything reduced from them.
+  carries its record without repeating this warning. Covariance
+  adjustments do not establish the accuracy of the divergences or the
+  ranges calculated from them.
 
 - ...:
 
@@ -107,13 +126,20 @@ lag_table(
 
 ## Value
 
-An object of class `lag_table`.
+An object of class `lag_table`, with times `t`, observation step `dt`,
+retained divergence `rows`, and maximum retained lag `L` in observation
+steps for each row. `diag` contains the lag-zero divergences. `tailbnd`
+contains heuristic tail estimates, not certified error bounds. Use
+[`lt_diag()`](https://biometryhub.github.io/ACI/reference/lt_diag.md),
+[`lt_row()`](https://biometryhub.github.io/ACI/reference/lt_row.md) and
+[`lt_tail_bound()`](https://biometryhub.github.io/ACI/reference/lt_tail_bound.md)
+to read these values.
 
 ## Details
 
-The reference inherits the range of that scheme. The section on it in
-[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md)
-describes the `aci_warn_leading_order` warning.
+The reference uses the numerical approximation described in
+[`aci_online()`](https://biometryhub.github.io/ACI/reference/aci_online.md),
+including its limitations and the `aci_warn_leading_order` diagnostic.
 
 ## References
 

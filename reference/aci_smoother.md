@@ -1,7 +1,9 @@
 # Data assimilation smoother
 
-Generic reconstructing the hidden state from the whole observed record.
-The closed-form method is used for a `cgns_model`; a general
+Reconstructs the hidden state at each time using the whole observed
+record. The numerical reconstruction is represented by a Gaussian mean
+and covariance, including information from later observations. The
+closed-form method is used for a `cgns_model`; a general
 `stochastic_model` is out of scope in this release.
 
 ## Usage
@@ -55,9 +57,12 @@ aci_smoother(model, obs, ...)
 
 - init:
 
-  Optional list with the initial hidden `mean` and `cov`. Any other
-  entry is an error, except `source`, which a stored `meta$init`
-  carries.
+  Initial Gaussian prior at the first observation time, supplied as a
+  list with mean vector `mean` and covariance matrix `cov`. See
+  [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
+  If `filter` is supplied, its stored prior is used and any explicit
+  `init` must agree with it. Other entries are errors, except `source`,
+  which is carried by a stored `meta$init`.
 
 - stepper:
 
@@ -69,15 +74,16 @@ aci_smoother(model, obs, ...)
 
 - regularize:
 
-  Covariance policy for this call; see
+  Covariance adjustment setting. See
   [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
-  One record covers the whole call, so a filter recomputed here and the
-  backward recursion that consumes it share the `meta$regularization` on
-  the returned smoother, and one `aci_warn_regularized` covers both. A
-  supplied `filter` that took a floor adds its events to that record,
-  which then reads policy `"floor"`. Flooring changes the numerical
-  covariance so that the recursion can continue; it establishes nothing
-  about the accuracy of the resulting reconstruction.
+  The returned `meta$regularization` records adjustments made while
+  computing the filter and smoother. It also includes earlier
+  adjustments recorded on a supplied `filter`. The combined record then
+  has `policy = "floor"`, even when this call uses `regularize = "none"`
+  and permits no new adjustments. A call with new or inherited
+  adjustments raises one `aci_warn_regularized`. These changes to the
+  computed covariance do not establish the accuracy of the
+  reconstruction.
 
 - force_validate:
 
@@ -93,7 +99,9 @@ aci_smoother(model, obs, ...)
 
 ## Value
 
-An assimilation path: `da_path_gaussian` for the closed-form engine.
+A `da_path_gaussian` object with times `t`, a `mean` matrix with one row
+per time and one column per hidden variable, and a `cov` array with one
+hidden-state covariance matrix per time.
 
 ## Details
 

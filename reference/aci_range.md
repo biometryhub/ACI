@@ -1,7 +1,11 @@
 # Causal influence range
 
-Summarizes the duration of influence on the discrete time grid, forward
-from each anchor time. A finite adaptive table is labelled
+Summarizes how long the hidden state at each target time influences the
+future observed process under the supplied model. Target times are
+called anchors. Each lag table row keeps that hidden-state time fixed
+and compares the smoother using the complete record with smoothers using
+progressively more future observations. The range is computed on the
+discrete time grid. A finite adaptive table is labelled
 `objective_on_truncated_table`; its `tail_bound` field is a heuristic
 tail estimate and must not be interpreted as a certified error bound. It
 is a diagnostic under the retained record, not a guarantee about the
@@ -52,8 +56,9 @@ aci_range(x, direction = c("forward", "backward"), ...)
 - method:
 
   The objective functional. `"exact"` is the definitional objective
-  range, the subjective range averaged over every threshold; reading the
-  range off the running maximum makes that average a finite sum,
+  range, the subjective range averaged over every threshold; at each
+  cell, the suffix maximum is the largest divergence at that or any
+  later cell. These maxima give the finite sum
   `dt * sum(suffix max) / M`, with no quadrature error. That is exact
   for its discrete counting functional on the retained grid; it is not
   exact continuous-time inference. `"l1_linf"` is the efficient ratio
@@ -69,18 +74,18 @@ aci_range(x, direction = c("forward", "backward"), ...)
 - epsilon:
 
   Optional numeric vector of finite non-negative thresholds at which the
-  subjective range is also reported. Its read-out convention is set by
-  `convention`. This vector reports thresholds and nothing else; the
-  MATLAB-compatibility quadrature takes its nodes from `epsilon_grid`, a
-  separate argument, so that one vector is never asked to do both jobs.
+  subjective range is also reported. Its reporting convention is set by
+  `convention`. The MATLAB-compatibility quadrature instead takes its
+  integration nodes from the separate `epsilon_grid` argument.
 
 - min_M:
 
-  Either `"auto"` or one finite non-negative number; ranges whose
-  strength falls below it are masked. It also sets the strength floor
-  the `status` vocabulary is judged against, and `min_M = NULL` turns
-  off the masking but not the status, which then falls back to the
-  `aci.cir_min_strength` option.
+  Minimum strength in nats: `"auto"` reads the `aci.cir_min_strength`
+  option (default `1e-5`). A finite non-negative number sets it
+  directly. Ranges with `M` below this threshold are masked. This
+  threshold concerns influence strength, not covariance adjustment. It
+  also supplies the threshold for `status`. `min_M = NULL` disables
+  masking, while `status` still uses the automatic threshold.
 
 - masked_value:
 
@@ -103,7 +108,7 @@ aci_range(x, direction = c("forward", "backward"), ...)
   average is a finite sum, so there is no time-axis quadrature to choose
   and `"simpson"` and `"sum"` return the same exact value;
   `"matlab_eps_grid"` instead reproduces the reference script's
-  `defn_objective_CIR`, a Simpson quadrature of the subjective read-out
+  `defn_objective_CIR`, a Simpson quadrature of the subjective range
   over the threshold grid `epsilon_grid`. `"matlab_eps_grid"` is defined
   for `method = "exact"` only.
 
@@ -118,36 +123,42 @@ aci_range(x, direction = c("forward", "backward"), ...)
 
 - anchors:
 
-  Optional whole numbers indexing the anchor times to report; `NULL`
-  (the default) reports every anchor time. Only the requested rows are
-  formed and reduced, so a handful of anchors on a long record costs a
-  fraction of the whole-record computation. The result is subset to the
-  anchors asked for, in the order asked for, and records them in
-  `meta$anchors`.
+  Optional distinct observation-row indices in `1:length(x$t)`, not time
+  values. `NULL` (the default) reports every anchor. From an ACI result
+  without a retained table, only the requested rows are computed and
+  reduced. From an existing table, only their ranges are computed. The
+  table has already been built. Results follow the requested order and
+  record the indices in `meta$anchors`.
 
 - convention:
 
-  The subjective read-out. `"count"` (the default) is the ACI reference
-  script's `subj_CIR_idx * dt`, the 1-based index of the last exceedance
-  times the step. `"lag_time"` is andreou2026cir eq. G.7, the lag time
-  of that exceedance with the first cell at lag 0, one grid step below.
-  Cells with no exceedance report 0 under both. The objective range is
-  not affected: `"exact"` and `"matlab_eps_grid"` both average the
-  counting read-out, which is the convention the definition is written
-  in.
+  The reporting convention for the subjective range. `"count"` (the
+  default) is the ACI reference script's `subj_CIR_idx * dt`, the
+  1-based index of the last exceedance times the step. `"lag_time"` is
+  andreou2026cir eq. G.7, the lag time of that exceedance with the first
+  cell at lag 0, one grid step below. Cells with no exceedance report 0
+  under both. The objective range is not affected: `"exact"` and
+  `"matlab_eps_grid"` both average the range under the counting
+  convention used in the definition.
 
 - epsilon_grid:
 
   Threshold quadrature nodes for `quadrature = "matlab_eps_grid"`,
   strictly increasing. `NULL` (the default) uses the reference script's
   513-point grid, `10^seq(-6, 0.5, length.out = 513)`. Supplying it with
-  any other `quadrature` is an error, so the reporting thresholds in
-  `epsilon` and these quadrature nodes can never be taken from one
-  vector.
+  any other `quadrature` is an error. `epsilon` and `epsilon_grid` have
+  separate purposes, even if their numeric values coincide.
 
 ## Value
 
-An object of class `cir_result` with `direction` `"forward"`.
+An object of class `cir_result` with `direction` `"forward"`. Its main
+fields are `t` (anchor times), `tau` (ranges in model time units), `M`
+(the largest divergence in each retained row, in nats) and `status` (the
+diagnostic labels described below). `tau` summarizes duration. `M`
+summarizes strength. With default settings, `tau` averages the
+subjective range over thresholds from zero to `M`. Interpret a range
+together with its strength, available horizon and covariance adjustment
+record in `meta$regularization`.
 
 ## Details
 
@@ -161,19 +172,19 @@ backward label.
 
 - `aci_range(lag_table)`: Forward range from a precomputed lag table.
 
-- `aci_range(aci_result)`: Forward range from an ACI result, building
-  the table when it was not retained. The covariance policy is not
-  re-resolved here: it is read off the result's own
-  `meta$regularization`, so re-analysing a saved result in a new session
-  cannot silently change it. A retained filter that took a floor adds
-  its events to the range's record, and the call raises one
-  `aci_warn_regularized`. The integration settings are read off the
-  retained filter or the result's own `meta$stepper` and `meta$nsub`;
-  see the section above.
+- `aci_range(aci_result)`: Forward range from an ACI result. When no
+  table was retained, the requested rows are computed without retaining
+  a full table. The covariance adjustment setting is read from the
+  result's own `meta$regularization`, so re-analysing a saved result in
+  a new session cannot silently change it. If the retained filter
+  contains covariance adjustments, their record is included in the range
+  result and the call raises one `aci_warn_regularized`. The integration
+  settings are read off the retained filter or the result's own
+  `meta$stepper` and `meta$nsub`; see the section above.
 
 ## Integration settings and provenance
 
-The lag-table recursions are defined for the explicit single-step filter
+The lag table recursions are defined for the explicit single-step filter
 and smoother. An `aci_result` computed with `stepper = "implicit"` or
 `nsub > 1` therefore has its range computed from a recomputed explicit
 single-step filter and smoother, under the result's own prior. Each
@@ -184,12 +195,26 @@ and `meta$nsub`. With `keep = "table"`,
 when building the table; `aci_range()` later reports reuse of that
 explicit single-step table without recomputing it. Older table results
 can supply their settings through the retained filter. With the same
-model, observations, initial distribution, covariance policy, lag-table
-tolerance and range arguments, all routes use the explicit single-step
-construction. Floating-point rounding may differ between retained and
-streamed calculations. A result saved by acir 0.2.0 or earlier with
-`keep = "none"` records no settings, so it cannot report that provenance
-and is treated as the explicit single-step result it may not be.
+model, observations, initial distribution, covariance adjustment
+setting, lag table tolerance and range arguments, all routes use the
+explicit single-step construction. Numerical rounding may differ between
+retained and streamed calculations. A result saved by acir 0.2.0 or
+earlier with `keep = "none"` records no settings, so it cannot report
+that provenance and is treated as the explicit single-step result it may
+not be.
+
+## Status
+
+The labels are checked in this order. `"insufficient"` means fewer than
+three observation times are available, including the anchor. It does not
+itself mask the range. `"below_threshold"` means `M` is below the
+strength threshold selected by `min_M` (the automatic threshold when
+`min_M = NULL`). `"censored"` means the last divergence above that
+threshold lies in the second half of the available row, or a row cut by
+`max_lag` ends above it. This flags possible sensitivity to the
+available horizon. It is not a certified lower bound for a longer
+record. `"resolved"` means none of these conditions applies, not that
+the calculation or scientific assumptions have been validated.
 
 ## References
 
@@ -201,6 +226,9 @@ assimilative causal inference. arXiv:2510.21889v2, 4 August 2026.
 ## See also
 
 [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+for retention settings. The advanced vignette compares truncated and
+complete tables under [Table storage
+arguments](https://biometryhub.github.io/ACI/doc/vignette-2-advanced.html#table-storage-arguments).
 
 ## Examples
 

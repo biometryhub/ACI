@@ -1,6 +1,9 @@
 # Nonlinear dyad (andreou2026aci eq. 1-2)
 
-Nonlinear dyad (andreou2026aci eq. 1-2)
+Two coupled scalar processes, `x` and `y`. Either can be observed, with
+the other hidden. Parameters `d_x` and `d_y` set damping, `f_x` and
+`f_y` constant forcing, `s_x` and `s_y` process-noise amplitudes, and
+`gamma` the coupling.
 
 ## Usage
 
@@ -26,8 +29,8 @@ aci_dyad_model(variant = "p1", observe = "x", params = NULL)
 
 A `cgns_model` for the dyad, ready for
 [`simulate()`](https://rdrr.io/r/stats/simulate.html) and the
-assimilation verbs; the observed-x variant carries a sealed realiser
-descriptor so that compilation takes the directed route.
+assimilation functions. `meta$vars` names the observed and hidden
+states, and `meta$provenance` identifies the reference model.
 
 ## References
 

@@ -3,8 +3,10 @@
 Constructors and coercion helpers for uniformly sampled observations,
 general stochastic models, and conditional-Gaussian nonlinear systems.
 [`aci_model_from_affine()`](https://biometryhub.github.io/ACI/reference/aci_model_from_affine.md)
-verifies that the supplied drifts are affine in the hidden state before
-constructing a CGNS representation.
+checks the supplied drifts at a finite set of inputs before constructing
+a CGNS representation. Detected violations of affinity are refused, but
+the probes do not prove the requirement everywhere. The drifts must be
+linear in the hidden state plus terms independent of it.
 
 ## See also
 

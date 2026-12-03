@@ -1,12 +1,10 @@
 # Observed trajectory on a uniform time grid
 
-This release assimilates a complete record of the observed state on a
-uniform grid, taken as noise-free. Every observed channel must be
-present at every time, the times must be strictly increasing and
-uniformly spaced, and the values must be finite; independent sensor
-error is refused rather than absorbed. `observed_trajectory()`
-constructs the observation object consumed throughout the package and
-enforces those requirements.
+Constructs the observation record used by the package. Every observed
+variable must have a finite value at every time, and the times must be
+strictly increasing and uniformly spaced. The record is treated as free
+of measurement error. The function rejects `noise_free = FALSE`, but
+cannot detect undeclared measurement error in the supplied values.
 
 ## Usage
 
@@ -28,8 +26,8 @@ observed_trajectory(t, x, noise_free = TRUE, names = NULL)
 
 - noise_free:
 
-  Logical; must be `TRUE`, since noisy observations are not supported in
-  this version.
+  Logical declaration that the observations are treated as free of
+  measurement error. Must be `TRUE`.
 
 - names:
 
@@ -44,11 +42,11 @@ the flag `noise_free`.
 
 ## Details
 
-The noise-free restriction follows the method's current published scope:
-andreou2026cir Section 2.1 leaves noise-contaminated observations to
-future work, and its Discussion lists them as an open direction, so this
-is a limitation of the framework as published, not a modelling
-assumption added by the package.
+Observation error is outside this interface's scope. Section 2.1 and the
+Discussion of andreou2026cir also leave it to future work. The model's
+process noise describes randomness in the dynamics and does not replace
+a model for measurement error. Interpolation onto a uniform grid neither
+removes that error nor creates additional independent observations.
 
 ## See also
 

@@ -38,7 +38,7 @@
     </div>
 
     <div class="section level2">
-      <h2 id="assimilation-and-the-causal-measure">Assimilation and the causal measure<a class="anchor" aria-label="anchor" href="#assimilation-and-the-causal-measure"></a></h2>
+      <h2 id="reconstruction-and-the-aci-metric">Reconstruction and the ACI metric<a class="anchor" aria-label="anchor" href="#reconstruction-and-the-aci-metric"></a></h2>
 
 
 
@@ -124,7 +124,7 @@
           <code><a href="lag_table.html">lag_table()</a></code>
 
         </dt>
-        <dd>Finite-lag divergence table</dd>
+        <dd>Divergences across observation lags</dd>
 
         <dt>
 
@@ -168,7 +168,7 @@
           <code><a href="aci_model_from_affine.html">aci_model_from_affine()</a></code>
 
         </dt>
-        <dd>CGNS model from an affine-in-hidden drift pair</dd>
+        <dd>CGNS model from drifts affine in the hidden state</dd>
 
         <dt>
 
@@ -219,7 +219,7 @@
         </dt>
         <dd>Observed trajectory on a uniform time grid</dd>
       </dl></div><div class="section level2">
-      <h2 id="numerical-policies">Numerical policies<a class="anchor" aria-label="anchor" href="#numerical-policies"></a></h2>
+      <h2 id="covariance-checks-and-adjustments">Covariance checks and adjustments<a class="anchor" aria-label="anchor" href="#covariance-checks-and-adjustments"></a></h2>
 
 
 
@@ -233,18 +233,18 @@
           <code><a href="safe_chol.html">safe_chol()</a></code>
 
         </dt>
-        <dd>Cholesky with escalating jitter ladder</dd>
+        <dd>Cholesky factor with optional diagonal adjustment</dd>
 
         <dt>
 
           <code><a href="spd_floor.html">spd_floor()</a></code>
 
         </dt>
-        <dd>Project to SPD by eigenvalue flooring (used after Euler covariance updates)</dd>
+        <dd>Adjust a matrix to be positive definite</dd>
       </dl></div><div class="section level2">
       <h2 id="methods">Methods<a class="anchor" aria-label="anchor" href="#methods"></a></h2>
 
-      <div class="section-desc"><p>Print, plot, coercion and simulation methods for the package’s classes.</p></div>
+      <div class="section-desc"><p>Printing, plotting, conversion and simulation methods for package objects.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -358,7 +358,7 @@
       </dl></div><div class="section level2">
       <h2 id="topics">Topics<a class="anchor" aria-label="anchor" href="#topics"></a></h2>
 
-      <div class="section-desc"><p>The model contract, the assimilation surface, the causal measures, and the references.</p></div>
+      <div class="section-desc"><p>Model requirements, filtering and smoothing, causal measures and references.</p></div>
 
       <dl></dl></div><div class="section level2">
 

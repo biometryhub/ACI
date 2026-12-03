@@ -23,12 +23,15 @@ lt_row(x, j, pad = c("zero", "na"))
 - pad:
 
   Either `"zero"` or `"na"`, the value used for cells the table did not
-  retain.
+  retain. Use `"na"` to distinguish omitted cells from divergences that
+  were actually computed as zero.
 
 ## Value
 
-Numeric vector of divergences at lags 0, 1, 2, and so on; the first
-element is the anchor's zero-lag divergence.
+Numeric vector of divergences at lags of 0, 1, 2, and so on observation
+steps, through the end of the record. Multiply these lag indices by
+`x$dt` for elapsed time. The first element is the anchor's lag-zero
+divergence.
 
 ## See also
 

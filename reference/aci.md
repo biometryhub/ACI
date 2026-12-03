@@ -1,14 +1,15 @@
 # Assimilative causal inference
 
 Runs the filter and smoother for a model and observed record and scores
-each time by the relative entropy of the smoother from the filter. A
-normal `aci()` call uses the supplied-code backward-ODE headline
-smoother, including its correlated-noise correction, independently of
-`keep`.
+each time by the relative entropy of the smoother from the filter. By
+default, `aci()` uses
+[`aci_smoother()`](https://biometryhub.github.io/ACI/reference/aci_smoother.md),
+which numerically integrates the backward smoothing equations, including
+the correlated-noise correction, independently of `keep`.
 [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
-and `aci(table = ...)` instead use the complete online Theorem 3
-smoother; their finite-grid diagonal can therefore differ from headline
-ACI.
+and `aci(table = ...)` instead use the online Theorem 3 smoother with
+the complete record. Their values at lag zero can therefore differ from
+default ACI at a finite time step.
 
 ## Usage
 
@@ -55,7 +56,7 @@ aci(
 - table:
 
   Optional precomputed `lag_table`, whose online diagonal is used in
-  place of the headline smoother. The table fixes `stepper`, `nsub` and
+  place of the default smoother. The table fixes `stepper`, `nsub` and
   `regularize` when
   [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
   builds it, so supplying any of them with `table` is an error; give
@@ -73,9 +74,10 @@ aci(
 
 - init:
 
-  Optional list with the initial hidden `mean` and `cov`. Any other
-  entry is an error, except `source`, which a stored `meta$init`
-  carries.
+  Optional list with the Gaussian prior's initial hidden `mean` and
+  `cov`, describing the state estimate and its uncertainty before
+  assimilation. Any other entry is an error, except `source`, which a
+  stored `meta$init` carries.
 
 - stepper:
 
@@ -87,14 +89,15 @@ aci(
 
 - regularize:
 
-  Covariance policy for this call; see
+  Covariance adjustment setting. See
   [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
-  One record covers the filter, the smoother and any table this call
-  builds, and is returned in `meta$regularization`. Flooring changes the
-  numerical covariance so that the recursion can continue; it
-  establishes nothing about the accuracy of the reconstruction or of the
-  resulting information score, and a large finite ACI obtained after a
-  floor is a diagnostic, not a result.
+  `"none"` stops when a covariance fails the numerical checks. `"floor"`
+  allows covariance adjustments so that the calculation can continue.
+  One record covers the filter, smoother and any table this call builds,
+  and is returned in `meta$regularization`. An adjustment does not
+  establish the accuracy of the reconstruction or information score.
+  Large finite values obtained after an adjustment require
+  investigation.
 
 - loglik:
 
@@ -110,10 +113,12 @@ aci(
 
 ## Value
 
-An object of class `aci_result`. Its `meta` records `stepper` and
-`nsub`, the integration settings the filter and smoother ran under
-(`"explicit"` and `1L` for a result built on a reused table, which is
-what
+An object of class `aci_result` with observation times `t` and ACI
+values `aci` in nats. With `decompose = TRUE`, `signal` and `dispersion`
+give the contributions from differences in means and covariances. Its
+`meta` records `stepper` and `nsub`, the integration settings the filter
+and smoother ran under (`"explicit"` and `1L` for a result built on a
+reused table, which is what
 [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
 admits), beside `engine`, `smoother_scheme` and `regularization`.
 [`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
@@ -123,24 +128,25 @@ what it then reports.
 ## Details
 
 ACI is measured under the model, prior and observation record supplied
-to it: it scores how much the later observed record sharpens the
-hidden-state reconstruction those inputs imply, and does not test
-whether they are correct. The per-time value is in nats; a record-length
-total is in nats times model time. A positive value alone is not an
-empirically identified causal effect, an intervention effect or a
-significance statement, and it carries the discretisation. On a
-structurally independent Brownian null (`dx = dW1`, `dy = dW2`,
-uncoupled in both directions) with prior variance 1, one observed
-interval of length `dt`, the observed path `x(t) = 2t`, the explicit
-stepper at `nsub = 1` and `regularize = "none"`, the headline backward
-smoother returns 1.0135e-4 nats at `dt = 0.1` and 2.4419e-8 at
-`dt = 0.0125`. The same null returns much larger values at a step that
-is coarse against the prior and process variance scales: at prior
-variance 0.1 and `dt = 0.07` it returns 1.4660115 nats, which
-`nsub = 20` reduces to 0.0140779. Every one of those runs is positive
-definite and finite and records zero floor events, so positive-definite,
-finite output with no floor event does not certify that the step
-resolved the problem.
+to it. The prior specifies initial uncertainty about the hidden state
+before assimilation. ACI scores how much the later observations change
+the reconstructed mean and covariance. Each value is in nats, the
+information units obtained with natural logarithms. Summing the values
+and multiplying by the time step gives an integrated value in nats times
+model time. A positive value alone is not an empirically identified
+causal effect, an intervention effect or a significance statement.
+Numerical error can also produce a positive value. On a structurally
+independent Brownian null (`dx = dW1`, `dy = dW2`, uncoupled in both
+directions) with prior variance 1, one observed interval of length `dt`,
+the observed path `x(t) = 2t`, the explicit stepper at `nsub = 1` and
+`regularize = "none"`, the default backward smoother returns 1.0135e-4
+nats at `dt = 0.1` and 2.4419e-8 at `dt = 0.0125`. The same null returns
+much larger values at a step that is coarse against the prior and
+process variance scales: at prior variance 0.1 and `dt = 0.07` it
+returns 1.4660115 nats, which `nsub = 20` reduces to 0.0140779. Every
+one of those runs is positive definite and finite and needs no
+covariance adjustment, so finite, positive-definite output does not
+certify that the time step resolved the problem.
 
 A larger `nsub` does not take that null's value to 0; see the section
 "Sub-steps and steppers" in
@@ -148,9 +154,17 @@ A larger `nsub` does not take that null's value to 0; see the section
 
 ## See also
 
-[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md),
-[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md),
+[`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
+for model requirements,
 [`aci_metric()`](https://biometryhub.github.io/ACI/reference/aci_metric.md)
+for the metric, and
+[`aci_range()`](https://biometryhub.github.io/ACI/reference/aci_range.md)
+and
+[`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
+for influence ranges. The [introductory
+vignette](https://biometryhub.github.io/ACI/doc/vignette-1-intro.md)
+gives a worked example from model and observations to reconstruction,
+ACI and influence range.
 
 ## Examples
 

@@ -1,7 +1,9 @@
 # Gaussian relative entropy
 
 Relative entropy of one multivariate Gaussian from another, optionally
-split into its signal and dispersion parts.
+split into its signal (difference in means) and dispersion (difference
+in covariances) parts. The orientation is the first distribution, `p`,
+relative to the second, `q`.
 
 ## Usage
 
@@ -33,19 +35,27 @@ aci_metric_pair(mu_p, R_p, mu_q, R_q, decompose = TRUE)
 
 ## Value
 
-A named numeric vector with the `total` and, when `decompose` is `TRUE`,
-the `signal` and `dispersion` parts.
+With `decompose = TRUE`, a named numeric vector with `total`, `signal`
+and `dispersion`. Otherwise returns the total as one number. All values
+are in nats (natural logarithms).
 
 ## Details
 
-Public KL values never apply a covariance ridge; callers wanting
-regularisation opt in explicitly with
-[`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md).
-andreou2026cir (Section 2.2, closing paragraph) states that
-regularization is expected only in the degenerate limit, which is the
-published basis for this function's strictness. The state recursions are
-strict by default too, and regularise only when a call asks for it with
-`regularize = "floor"`; see
+For ACI, supply the smoother as `p` and the filter as `q`. Their means
+and covariances must describe the same hidden variables in the same
+order and at the same time, under the same model, initial distribution
+and observation record. Comparing arbitrary Gaussian distributions
+computes relative entropy but does not establish an ACI interpretation.
+
+Both covariance matrices must be symmetric and positive definite. The
+function stops on invalid input without automatically changing it.
+Callers can explicitly adjust a covariance with
+[`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md),
+but the score then describes the adjusted distributions. andreou2026cir
+(Section 2.2, closing paragraph) states that regularization is expected
+only in the degenerate limit. The assimilation functions also stop on
+invalid covariances by default. `regularize = "floor"` allows
+adjustments during those calculations. See
 [`aci_filter()`](https://biometryhub.github.io/ACI/reference/aci_filter.md).
 
 The dispersion part is `O(delta^2)` in `delta = R_p / R_q - 1`, and this

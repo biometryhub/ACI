@@ -1,12 +1,7 @@
 # Simulate a path from a model
 
-The named verb for the package's
-[`simulate.stochastic_model()`](https://biometryhub.github.io/ACI/reference/simulate.stochastic_model.md)
-method. It exists so that the public surface reads as one family of
-`aci_*` verbs. It is the same call, with the same arguments and the same
-draws, and the S3 method stays registered on the
-[`stats::simulate()`](https://rdrr.io/r/stats/simulate.html) generic, so
-`simulate(model)` keeps working.
+Simulates paths by calling `simulate(object, ...)` on the supplied
+model.
 
 ## Usage
 

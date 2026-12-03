@@ -1,6 +1,6 @@
 # Package index
 
-## Assimilation and the causal measure
+## Reconstruction and the ACI metric
 
 - [`aci()`](https://biometryhub.github.io/ACI/reference/aci.md) :
   Assimilative causal inference
@@ -24,7 +24,7 @@
 - [`aci_conditional_reduce()`](https://biometryhub.github.io/ACI/reference/aci_conditional_reduce.md)
   : Reduce a model by prescribing the conditioning channels
 - [`lag_table()`](https://biometryhub.github.io/ACI/reference/lag_table.md)
-  : Finite-lag divergence table
+  : Divergences across observation lags
 - [`lt_diag()`](https://biometryhub.github.io/ACI/reference/lt_diag.md)
   : Diagonal of a lag table
 - [`lt_row()`](https://biometryhub.github.io/ACI/reference/lt_row.md) :
@@ -37,7 +37,7 @@
 - [`aci_model()`](https://biometryhub.github.io/ACI/reference/aci_model.md)
   : Conditional-Gaussian nonlinear system
 - [`aci_model_from_affine()`](https://biometryhub.github.io/ACI/reference/aci_model_from_affine.md)
-  : CGNS model from an affine-in-hidden drift pair
+  : CGNS model from drifts affine in the hidden state
 - [`aci_linear_model()`](https://biometryhub.github.io/ACI/reference/aci_linear_model.md)
   : Conditionally linear model from constant coefficients
 - [`aci_dyad_model()`](https://biometryhub.github.io/ACI/reference/aci_dyad_model.md)
@@ -54,17 +54,17 @@
 - [`observed_trajectory()`](https://biometryhub.github.io/ACI/reference/observed_trajectory.md)
   : Observed trajectory on a uniform time grid
 
-## Numerical policies
+## Covariance checks and adjustments
 
 - [`safe_chol()`](https://biometryhub.github.io/ACI/reference/safe_chol.md)
-  : Cholesky with escalating jitter ladder
+  : Cholesky factor with optional diagonal adjustment
 - [`spd_floor()`](https://biometryhub.github.io/ACI/reference/spd_floor.md)
-  : Project to SPD by eigenvalue flooring (used after Euler covariance
-  updates)
+  : Adjust a matrix to be positive definite
 
 ## Methods
 
-Print, plot, coercion and simulation methods for the package’s classes.
+Printing, plotting, conversion and simulation methods for package
+objects.
 
 - [`print(`*`<aci_result>`*`)`](https://biometryhub.github.io/ACI/reference/print.aci_result.md)
   : Print aci() result
@@ -99,8 +99,8 @@ Print, plot, coercion and simulation methods for the package’s classes.
 
 ## Topics
 
-The model contract, the assimilation surface, the causal measures, and
-the references.
+Model requirements, filtering and smoothing, causal measures and
+references.
 
 - [`model_contracts`](https://biometryhub.github.io/ACI/reference/model_contracts.md)
   : Model and observation contracts
