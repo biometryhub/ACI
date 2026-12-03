@@ -17,7 +17,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: acir
+        working-directory: .
 
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +28,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          working-directory: acir
+          working-directory: .
           extra-packages: any::lintr, local::.
           needs: lint
 
@@ -37,8 +37,6 @@ jobs:
         # (tools/design/2026-08-17_air_formatter_decision.md) settles: acir
         # inherits the layout of aci 0.0.30, which the house .lintr does not
         # yet accept. The step still runs and its report is in the log.
-        # dev/PROCESS.md records this arm of the Hygiene gate as advisory for
-        # the same reason; the other three arms of that gate are blocking.
         continue-on-error: true
         # The committed .lintr admits the paper's equation notation by a narrow
         # rule. Anything it does not admit is an actionable finding.
@@ -55,8 +53,7 @@ jobs:
       # `tools/` is excluded from the build, so this cannot live in the test
       # suite: under `R CMD check` it would skip on every run. This job works
       # from the checkout rather than from a tarball, which is the one place
-      # the comparison is possible. Hence `working-directory: .`, overriding
-      # the job default of `acir`.
+      # the comparison is possible.
       - name: Fixture provenance
         run: Rscript tools/oracle/check_fixture_provenance.R
         working-directory: .

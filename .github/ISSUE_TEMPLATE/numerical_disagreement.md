@@ -43,11 +43,7 @@ the settings is what makes a report actionable.
 
 ---
 
-Before filing, two conventions account for most apparent disagreements, and
-both are documented:
-
-- `objective` and `objective_exact` from `aci_cir()` are different
-  functionals, not two quadratures of one. They coincide only where the
-  divergence decreases with lag, which the `monotone` column reports.
-- A range reported near the end of a record is a lower bound. Check the
-  `status` column for `"censored"` before comparing it against anything.
+For a result from `aci_range()`, include the `method`, `quadrature`,
+`max_lag` and record length. Include the anchor time and its `status`.
+The methods `"exact"` and `"l1_linf"` compute different functionals.
+A status of `"censored"` flags possible sensitivity to the available horizon.

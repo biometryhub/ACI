@@ -1,7 +1,7 @@
 # Superseded revisions of the development ledger
 
 **None of the files in this directory is current.** The published development
-ledger is at <https://biometryhub.github.io/ACI/ledgers/development_ledger.html>,
+ledger is at <https://github.com/biometryhub/acir/blob/d275e9baffb87e26d277da87648eba1f7241a09c/aciR/pkgdown/assets/ledgers/development_ledger.html>,
 and its source is `aciR/pkgdown/assets/ledgers/development_ledger.html`.
 
 These three are earlier renders, kept because the document was rewritten

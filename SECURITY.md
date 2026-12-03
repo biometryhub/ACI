@@ -13,7 +13,7 @@ rather than as patches to earlier versions.
 ## Reporting a vulnerability
 
 Report privately through GitHub's advisory form at
-<https://github.com/biometryhub/ACI/security/advisories/new>, which opens a
+<https://github.com/biometryhub/acir/security/advisories/new>, which opens a
 channel visible only to the maintainers. Please do not open a public issue for
 a vulnerability.
 
@@ -33,6 +33,6 @@ report that identifies something outside that expectation is valuable
 precisely because it contradicts it.
 
 Reports of numerical error are handled as defects rather than as
-vulnerabilities. See [`acir/SUPPORT.md`](acir/SUPPORT.md), which explains what
+vulnerabilities. See [`SUPPORT.md`](SUPPORT.md), which explains what
 to include and why those reports are the most useful ones this project
 receives.

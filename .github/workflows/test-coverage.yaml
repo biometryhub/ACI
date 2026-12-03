@@ -27,7 +27,7 @@ jobs:
 
     defaults:
       run:
-        working-directory: acir
+        working-directory: .
 
     steps:
       - uses: actions/checkout@v4
@@ -40,7 +40,7 @@ jobs:
 
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
-          working-directory: acir
+          working-directory: .
           extra-packages: any::covr
           needs: coverage
 

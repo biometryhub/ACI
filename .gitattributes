@@ -1,8 +1,8 @@
 # Byte-exactness across platforms.
 #
-# Fixtures here are pinned by hash. `aciR/inst/extdata/oracle-manifest.yml`
+# Fixtures here are pinned by hash. `tests/testthat/fixtures/oracles/oracle-manifest.yml`
 # records an MD5 and a SHA-256 for each shipped fixture, checked on every run by
-# `tests/testthat/test-oracle-manifest.R`; `tests/testthat/fixtures/` holds a
+# `tests/testthat/test-19-compiled-oracles.R`; `tests/testthat/fixtures/` holds a
 # captured path pinned the same way; and `tools/oracle/` holds the harnesses
 # those fixtures came from.
 #

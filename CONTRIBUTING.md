@@ -1,39 +1,30 @@
-# Contributing
+# Contributing to acir
 
-`acir` is developed by its two authors under the process in `dev/PROCESS.md`.
-Contributions from outside are welcome and pass through the same stages.
+Describe the problem, the proposed change and how you checked it in the issue
+or pull request. For a bug report, include a reproducible example and your R
+and package versions. Report vulnerabilities through [Security](SECURITY.md).
 
-## Proposing a change
+## Numerical changes
 
-Open an issue, or write an `intent.md` from `dev/work/_template/` in a new
-directory `dev/work/<date>-<slug>/` and open a pull request containing only
-it. An accepted intent is one whose pull request merges.
+Name the quantity, model, input data and reference used for comparison. Explain
+any change to a fixture, test or tolerance. For a change to the numerical core,
+compare stored results on the same reference records before and after the change.
+Investigate differences above the project's 1e-12 regression threshold. Each
+comparison with an external reference has its own tolerance in the
+[evidence register](inst/evidence/register.csv).
 
-## Building a change
-
-Write `plan.md` before code: the files that change, the order of work, the
-risks, and the proof that the change works. Commit it. Then make the change,
-and if the implementation departs from the plan, update the plan in the same
-commit.
-
-## Before opening a pull request
-
-Run the four gates in `dev/PROCESS.md` and quote their output in the pull
-request under *How it was checked*. Two of them, the timing comparison and
-lint, report rather than fail, and their output is read rather than assumed
-green. A change to the numerical core needs the oracle tests, not only a green
-suite, because those are graded against a source this repository did not
-author.
+Record a ported kernel's source file, function and revision in its documentation
+and in [NEWS](NEWS.md). Add a register row for a new export. Document user-visible
+changes in NEWS and identify the register row when a registered result changes.
+The [reference tools guide](tools/README.md) points to fixtures and their origins.
 
 ## Review
 
-Every pull request is reviewed under `REVIEW.md` and needs one approving
-review from an author who did not write it. Branch protection on `main` enforces this: a pull request is
-required, one approving code-owner review, the ten required checks green, and
-no force push or deletion. Administrators may bypass, so the rule binds the
-ordinary workflow rather than every possible push.
+Every PR into `main` needs approval from a human code owner who did not write
+the change. Reviewers check the affected results and edge cases, fixture
+provenance and any changes to the tests or tolerances. Resolve unexplained
+reference differences, weakened tests and bypassed checks before merging.
 
-## Reporting
-
-Bugs and numerical disagreements have issue templates under
-`.github/ISSUE_TEMPLATE/`. Security reports go through `SECURITY.md`.
+Report the affected tests and reference comparisons. The package check
+(`R CMD check --as-cran`), 85% coverage floor and fixture provenance check
+are blocking. Lint findings and benchmark drift are advisory.
