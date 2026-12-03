@@ -25,7 +25,9 @@ Version 0.1.0 marked the original reference-comparison milestone. See
 Maintainer: Aidan Moller. Authors: Aidan Moller and Max Moldovan.
 
 The public interface may still change before 1.0, and every such change is
-announced in `NEWS.md`. Details are in `API_STABILITY.md`.
+announced in `NEWS.md`. Numerical results may also change between releases,
+and a change to a registered value is announced in `NEWS.md` with its register
+row. Details are in `API_STABILITY.md`.
 
 ## Installation
 
